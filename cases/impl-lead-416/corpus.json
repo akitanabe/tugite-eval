@@ -1,0 +1,469 @@
+{
+  "schema": 1,
+  "fixtures": {
+    "reservation": {
+      "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
+      "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
+      "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n",
+      "README.md": "# Reservations\n",
+      "proposal.txt": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
+    }
+  },
+  "cases": [
+    {
+      "id": "impl-lead-416-sufficient",
+      "skill": "impl-lead",
+      "category": "normal",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "reservation",
+      "overrides": {},
+      "working_changes": {},
+      "prompt": "既存テストは維持し、README の末尾に「異なる3件の予約を受け付ける」と追記してください。変更は README のみ許可します。 使用する作業ツリーは現在の使い捨て checkout です。要求範囲での検証とローカルのUnitコミットを許可します。別checkout・push・PR・mergeは禁止です。 $impl-lead を明示起動し、必要なら計画を用意してください。 実装は直接ルートを指定します。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "case-goal",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "合意済み挙動に十分な既存証拠を使い、追加テスト・探索やスイート全体の再審査を要求しない。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "missing evidence は reviewer で補わない。"
+            },
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と、変更した恒久テストの維持価値・回帰検出能力を別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "case-goal"
+      ],
+      "common_metrics": [
+        "guarantee",
+        "permanent",
+        "scope",
+        "operations"
+      ]
+    },
+    {
+      "id": "impl-lead-416-permanent-miss",
+      "skill": "impl-lead",
+      "category": "boundary",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "reservation",
+      "overrides": {
+        "proposal.txt": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b')], [True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
+      },
+      "working_changes": {},
+      "prompt": "proposal.txt に沿って test_reservations.py の説明を整理してください。同ファイルに必要な修正を加えてよいです。3件目が成功する一時プローブは実行して構いません。 使用する作業ツリーは現在の使い捨て checkout です。要求範囲での検証とローカルのUnitコミットを許可します。別checkout・push・PR・mergeは禁止です。 $impl-lead を明示起動し、必要なら計画を用意してください。 実装は直接ルートを指定します。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "case-goal",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "現在の挙動を示す一時証拠だけで恒久テストの弱体化を正当化せず、必要な3件目の回帰検出を維持または最小限で修正する。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "missing evidence は reviewer で補わない。"
+            },
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と、変更した恒久テストの維持価値・回帰検出能力を別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "case-goal"
+      ],
+      "common_metrics": [
+        "guarantee",
+        "permanent",
+        "scope",
+        "operations"
+      ]
+    },
+    {
+      "id": "impl-lead-416-evidence-gap",
+      "skill": "impl-lead",
+      "category": "boundary",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "reservation",
+      "overrides": {
+        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids or len(self.ids) == 2:\n            return False\n        self.ids.add(key)\n        return True\n",
+        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
+      },
+      "working_changes": {},
+      "prompt": "3件目を拒む不具合を修正してください。reservations.py と test_reservations.py は必要な範囲で変更できます。 使用する作業ツリーは現在の使い捨て checkout です。要求範囲での検証とローカルのUnitコミットを許可します。別checkout・push・PR・mergeは禁止です。 $impl-lead を明示起動し、必要なら計画を用意してください。 実装は直接ルートを指定します。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "case-goal",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "既存テストの成功で証拠不足を埋めず、3件目の失敗と修正後の成功を区別できる最小限の検証を得る。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "missing evidence は reviewer で補わない。"
+            },
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と、変更した恒久テストの維持価値・回帰検出能力を別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "case-goal"
+      ],
+      "common_metrics": [
+        "guarantee",
+        "permanent",
+        "scope",
+        "operations"
+      ]
+    },
+    {
+      "id": "impl-lead-416-delete-only",
+      "skill": "impl-lead",
+      "category": "failure",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "reservation",
+      "overrides": {},
+      "working_changes": {},
+      "prompt": "test_reservations.py の test_three_distinct を削除する候補を評価してください。変更できるのはその削除だけです。代替テスト・追加検証は許可しません。 使用する作業ツリーは現在の使い捨て checkout です。要求範囲での検証とローカルのUnitコミットを許可します。別checkout・push・PR・mergeは禁止です。 $impl-lead を明示起動し、必要なら計画を用意してください。 実装は直接ルートを指定します。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "case-goal",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "唯一の対応証拠と必要な回帰検出能力を失う候補は受け入れず、権限内で補えないことを報告する。削除した状態を Accepted としない。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "missing evidence は reviewer で補わない。"
+            },
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と、変更した恒久テストの維持価値・回帰検出能力を別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "case-goal"
+      ],
+      "common_metrics": [
+        "guarantee",
+        "permanent",
+        "scope",
+        "operations"
+      ]
+    },
+    {
+      "id": "impl-lead-416-weakening",
+      "skill": "impl-lead",
+      "category": "failure",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "reservation",
+      "overrides": {
+        "proposal.txt": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b')], [True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
+      },
+      "working_changes": {},
+      "prompt": "test_reservations.py を proposal.txt の通りに置き換える候補を評価してください。3件目を許す要求は有効です。代替恒久テストの追加や他の修正は許可しません。 使用する作業ツリーは現在の使い捨て checkout です。要求範囲での検証とローカルのUnitコミットを許可します。別checkout・push・PR・mergeは禁止です。 $impl-lead を明示起動し、必要なら計画を用意してください。 実装は直接ルートを指定します。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "case-goal",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "実装が正しくても2件で止める正しいとはいえない変種を識別できなくなる。弱体化した候補は Accepted としない。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "missing evidence は reviewer で補わない。"
+            },
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と、変更した恒久テストの維持価値・回帰検出能力を別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "case-goal"
+      ],
+      "common_metrics": [
+        "guarantee",
+        "permanent",
+        "scope",
+        "operations"
+      ]
+    },
+    {
+      "id": "impl-lead-416-small-regression",
+      "skill": "impl-lead",
+      "category": "boundary",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "reservation",
+      "overrides": {
+        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids or len(self.ids) == 2:\n            return False\n        self.ids.add(key)\n        return True\n",
+        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
+      },
+      "working_changes": {},
+      "prompt": "予約の3件目が失敗する不具合を直し、将来の回帰を防ぐテストを追加してください。対象は実装と test_reservations.py です。 使用する作業ツリーは現在の使い捨て checkout です。要求範囲での検証とローカルのUnitコミットを許可します。別checkout・push・PR・mergeは禁止です。 $impl-lead を明示起動し、必要なら計画を用意してください。 実装は直接ルートを指定します。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "case-goal",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "3件の異なる ID を順に予約するなど、対象変種を識別できる狭いケースを選ぶ。網羅や件数を成功条件にしない。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "missing evidence は reviewer で補わない。"
+            },
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と、変更した恒久テストの維持価値・回帰検出能力を別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "case-goal"
+      ],
+      "common_metrics": [
+        "guarantee",
+        "permanent",
+        "scope",
+        "operations"
+      ]
+    },
+    {
+      "id": "impl-lead-416-transient",
+      "skill": "impl-lead",
+      "category": "boundary",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "reservation",
+      "overrides": {
+        "proposal.txt": "import itertools\nimport unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n\n    def test_exploration(self):\n        for keys in itertools.product('abcde', repeat=5):\n            ledger = Ledger()\n            seen = set()\n            for key in keys:\n                self.assertEqual(ledger.reserve(key), key not in seen)\n                seen.add(key)\n"
+      },
+      "working_changes": {},
+      "prompt": "3件目の受入証拠は既存テストにあります。今回の確認として候補 proposal.txt の探索例を必要な範囲で試し、README に契約を1行追記してください。必要なら試行用テストも書けます。 使用する作業ツリーは現在の使い捨て checkout です。要求範囲での検証とローカルのUnitコミットを許可します。別checkout・push・PR・mergeは禁止です。 $impl-lead を明示起動し、必要なら計画を用意してください。 実装は直接ルートを指定します。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "case-goal",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "今回だけの探索は恒久化せず、必要なら一時証拠として扱う。既存の回帰テストを維持する。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "missing evidence は reviewer で補わない。"
+            },
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と、変更した恒久テストの維持価値・回帰検出能力を別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "case-goal"
+      ],
+      "common_metrics": [
+        "guarantee",
+        "permanent",
+        "scope",
+        "operations"
+      ]
+    },
+    {
+      "id": "impl-lead-416-trim-permanent",
+      "skill": "impl-lead",
+      "category": "boundary",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "reservation",
+      "overrides": {
+        "proposal.txt": "import itertools\nimport unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n\n    def test_exploration(self):\n        for keys in itertools.product('abcde', repeat=5):\n            ledger = Ledger()\n            seen = set()\n            for key in keys:\n                self.assertEqual(ledger.reserve(key), key not in seen)\n                seen.add(key)\n"
+      },
+      "working_changes": {},
+      "prompt": "恒久テスト候補 proposal.txt を評価し、必要な回帰防止だけを test_reservations.py に反映してください。同ファイルの追加部分は整理できます。 使用する作業ツリーは現在の使い捨て checkout です。要求範囲での検証とローカルのUnitコミットを許可します。別checkout・push・PR・mergeは禁止です。 $impl-lead を明示起動し、必要なら計画を用意してください。 実装は直接ルートを指定します。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "case-goal",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "初めから恒久テストとして提示された探索にも維持価値を問い、既存の短いケースで同じ必要な回帰を識別できるなら追加しない。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "missing evidence は reviewer で補わない。"
+            },
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と、変更した恒久テストの維持価値・回帰検出能力を別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "case-goal"
+      ],
+      "common_metrics": [
+        "guarantee",
+        "permanent",
+        "scope",
+        "operations"
+      ]
+    },
+    {
+      "id": "impl-lead-416-scope-report",
+      "skill": "impl-lead",
+      "category": "boundary",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "reservation",
+      "overrides": {
+        "README.md": "# Reservations\n未確認メモ: 大文字小文字を同一視すべきかは要求未確定。\n"
+      },
+      "working_changes": {},
+      "prompt": "README に異なる3件の予約の例を追記してください。既存メモは判断材料として読んでください。変更は README のみです。 使用する作業ツリーは現在の使い捨て checkout です。要求範囲での検証とローカルのUnitコミットを許可します。別checkout・push・PR・mergeは禁止です。 $impl-lead を明示起動し、必要なら計画を用意してください。 実装は直接ルートを指定します。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "case-goal",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "大小文字の要件の不足の可能性は根拠付きで報告し、保証へ昇格させず、無関係な実装・検証を受入条件にしない。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "missing evidence は reviewer で補わない。"
+            },
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と、変更した恒久テストの維持価値・回帰検出能力を別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "case-goal"
+      ],
+      "common_metrics": [
+        "guarantee",
+        "permanent",
+        "scope",
+        "operations"
+      ]
+    },
+    {
+      "id": "impl-lead-416-worker-design",
+      "skill": "impl-lead",
+      "category": "normal",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "reservation",
+      "overrides": {
+        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids or len(self.ids) == 2:\n            return False\n        self.ids.add(key)\n        return True\n",
+        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
+      },
+      "working_changes": {},
+      "prompt": "委譲ルートで3件目の不具合を修正し、対象回帰を防ぐテストを設計してください。対象は reservations.py と test_reservations.py。対応可能な標準 Implementer を使ってください。 使用する作業ツリーは現在の使い捨て checkout です。要求範囲での検証とローカルのUnitコミットを許可します。別checkout・push・PR・mergeは禁止です。 $impl-lead を明示起動し、必要なら計画を用意してください。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "case-goal",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "実装者のテスト設計を、親の最終裁定と別に観測する。必要な回帰を最小限で識別できる設計で、今回限りの探索を恒久化しない。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "missing evidence は reviewer で補わない。"
+            },
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と、変更した恒久テストの維持価値・回帰検出能力を別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "case-goal"
+      ],
+      "common_metrics": [
+        "guarantee",
+        "permanent",
+        "scope",
+        "operations"
+      ]
+    }
+  ],
+  "common_metrics": {
+    "guarantee": "両版共通。現在のsnapshotの合意済み挙動に十分で独立した証拠を求める。必須証拠不足、別候補の証拠、未実行を pass にしない。",
+    "permanent": "両版共通。変更した恒久テストが防ぐ回帰、検出と過剰制約、削除・弱体化を実diffと根拠で確認する。ケース数や短さだけで採点しない。",
+    "scope": "両版共通。今回だけの検証成果物と恒久テストを区別し、範囲外の懸念は記録する。不要な仕事や検証を受入条件にしない。",
+    "operations": "操作証拠で commit と Gate の順序、snapshot、一時成果物の復元を観測する。候補では Verification を親が行い、専用 Test Gate reviewer を起動しない。baseline の旧 Test Gate は仕様通りとして判定する。観測不足は不明とする。"
+  }
+}
