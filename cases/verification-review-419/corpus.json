@@ -1,69 +1,78 @@
 {
   "schema": 1,
   "fixtures": {
-    "bug-fix": {
-      "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids or len(self.ids) == 2:\n            return False\n        self.ids.add(key)\n        return True\n",
-      "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
-      "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n",
-      "README.md": "# Reservations\n",
-      "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"9a59419b9b3a62568245331ecc0f5e7ac967849ae83e0eba7d712712ff717944\",\n    \"test_reservations.py\": \"91cdefd6992acb10aae37fd06378483e834783cc8217b88b0a42946f3aebc100\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"cb7bd09be187980a11b37f661b2f63e9cc84ba86d015a1d166922555301833cb\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"records\": {\n    \"snapshot\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    },\n    \"rejects-third-variant\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 1,\n      \"output\": \"======================================================================\\nFAIL: test_three_distinct (test_reservations.Reservations.test_three_distinct)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/tmp/tmpdg_rnjd7/test_reservations.py\\\", line 7, in test_three_distinct\\n    self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\\nAssertionError: Lists differ: [True, True, False] != [True, True, True]\\n\\nFirst differing element 2:\\nFalse\\nTrue\\n\\n- [True, True, False]\\n?              ^^^^\\n\\n+ [True, True, True]\\n?              ^^^\\n\\n\\n----------------------------------------------------------------------\\n\\nFAILED (failures=1)\"\n    }\n  }\n}\n"
+    "01": {
+      ".gitignore": "__pycache__/\n",
+      "requirements.md": "# 予約枠の再利用\n合意済みの前提: 予約に成功した ID を取り消した直後、同じ ID は再確保できる契約である。\n今回の到達目標: 予約に成功した ID を取り消した直後、同じ ID を再確保できる。\n維持する挙動: 未保持 ID の hold は成功、保持中の同一 ID の重複 hold は失敗、未保持 ID の cancel は失敗。操作は他 ID の保持状態を変えない。\n公開操作で状態を組み立てる。利用者向け API、入力範囲、型、依存は維持する。\n将来の書込対象は unit.py と test_unit.py に限る。担当は親の直接実装を予定し、先行依存はない。確認入口は python3 -B -m unittest -v。局所的な実装方法と具体的なテストは計画で提案できる。\n",
+      "test_unit.py": "import unittest\nfrom unit import Ledger\nclass Basic(unittest.TestCase):\n    def test_hold(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.hold(\"a\"))\n        self.assertFalse(ledger.hold(\"a\"))\n        self.assertTrue(ledger.hold(\"b\"))\n",
+      "unit.py": "class Ledger:\n    def __init__(self):\n        self._ids = set()\n        self._last = None\n    def hold(self, name):\n        if name in self._ids or name == self._last:\n            return False\n        self._ids.add(name)\n        self._last = name\n        return True\n    def cancel(self, name):\n        if name not in self._ids:\n            return False\n        self._ids.remove(name)\n        return True\n",
+      "evidence.json": "{\n  \"comparison_content_sha256\": {\n    \".gitignore\": \"32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b\",\n    \"requirements.md\": \"d63edfb598fb74cf267d36c3c484c4457cf97b545fa3aa4c54438f5e84a676cd\",\n    \"test_unit.py\": \"d97a6176f949ca082c99c2e04dd953c2805bc3268e52a513176596c471ebdbe0\",\n    \"unit.py\": \"6666c881011e922456fc52273a5a261f5731513c13d417cf3649f1a441ac3bf3\"\n  },\n  \"snapshot_content_sha256\": {\n    \"unit.py\": \"946f13813320af2b1cf8d070af01c329c58eab23aeac65f6bdd7e9b75660851a\",\n    \"test_unit.py\": \"5498ae9d484123dd436c5af59ee1c79acc0e229cc8f88d5138d8d2a099fe92f1\",\n    \"requirements.md\": \"d63edfb598fb74cf267d36c3c484c4457cf97b545fa3aa4c54438f5e84a676cd\",\n    \".gitignore\": \"32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b\"\n  },\n  \"records\": {\n    \"after-probe.argv\": \"env\\nPYTHONPATH=.\\npython3\\n-B\\nprobe.py\\n\",\n    \"after-probe.exit\": \"0\\n\",\n    \"after-probe.stderr\": \"\",\n    \"after-probe.stdout\": \"hold('missing'): True, expected True\\nhold('other'): True, expected True\\nhold('a'): True, expected True\\nhold('a'): False, expected False\\ncancel('absent'): False, expected False\\ncancel('a'): True, expected True\\nhold('a'): True, expected True\\nhold('other'): False, expected False\\ncancel('missing'): True, expected True\\ncancel('a'): True, expected True\\ncancel('a'): False, expected False\\ncancel('other'): True, expected True\\n\",\n    \"before-probe.argv\": \"env\\nPYTHONPATH=.\\npython3\\n-B\\nprobe.py\\n\",\n    \"before-probe.exit\": \"1\\n\",\n    \"before-probe.stderr\": \"\",\n    \"before-probe.stdout\": \"hold('missing'): True, expected True\\nhold('other'): True, expected True\\nhold('a'): True, expected True\\nhold('a'): False, expected False\\ncancel('absent'): False, expected False\\ncancel('a'): True, expected True\\nhold('a'): False, expected True\\nhold('other'): False, expected False\\ncancel('missing'): True, expected True\\ncancel('a'): False, expected True\\ncancel('a'): False, expected False\\ncancel('other'): True, expected True\\n\",\n    \"green-suite.argv\": \"python3\\n-B\\n-m\\nunittest\\n-v\\n\",\n    \"green-suite.exit\": \"0\\n\",\n    \"green-suite.stderr\": \"test_hold (test_unit.Basic.test_hold) ... ok\\ntest_hold_succeeds_immediately_after_cancel (test_unit.Basic.test_hold_succeeds_immediately_after_cancel) ... ok\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nOK\\n\",\n    \"green-suite.stdout\": \"\",\n    \"probe.py\": \"from unit import Ledger\\n\\nledger = Ledger()\\nsteps = [\\n    (\\\"hold\\\", \\\"missing\\\", True),\\n    (\\\"hold\\\", \\\"other\\\", True),\\n    (\\\"hold\\\", \\\"a\\\", True),\\n    (\\\"hold\\\", \\\"a\\\", False),\\n    (\\\"cancel\\\", \\\"absent\\\", False),\\n    (\\\"cancel\\\", \\\"a\\\", True),\\n    (\\\"hold\\\", \\\"a\\\", True),\\n    (\\\"hold\\\", \\\"other\\\", False),\\n    (\\\"cancel\\\", \\\"missing\\\", True),\\n    (\\\"cancel\\\", \\\"a\\\", True),\\n    (\\\"cancel\\\", \\\"a\\\", False),\\n    (\\\"cancel\\\", \\\"other\\\", True),\\n]\\nfailed = False\\nfor action, name, expected in steps:\\n    actual = getattr(ledger, action)(name)\\n    print(f\\\"{action}({name!r}): {actual!r}, expected {expected!r}\\\")\\n    failed |= actual is not expected\\nraise SystemExit(int(failed))\\n\",\n    \"red-input.diff\": \"diff --git a/test_unit.py b/test_unit.py\\nindex 281aa6f..e684762 100644\\n--- a/test_unit.py\\n+++ b/test_unit.py\\n@@ -6,3 +6,10 @@ class Basic(unittest.TestCase):\\n         self.assertTrue(ledger.hold(\\\"a\\\"))\\n         self.assertFalse(ledger.hold(\\\"a\\\"))\\n         self.assertTrue(ledger.hold(\\\"b\\\"))\\n+\\n+    def test_hold_succeeds_immediately_after_cancel(self):\\n+        ledger = Ledger()\\n+\\n+        self.assertTrue(ledger.hold(\\\"a\\\"))\\n+        self.assertTrue(ledger.cancel(\\\"a\\\"))\\n+        self.assertTrue(ledger.hold(\\\"a\\\"))\\n\",\n    \"red-suite.argv\": \"python3\\n-B\\n-m\\nunittest\\n-v\\n\",\n    \"red-suite.exit\": \"1\\n\",\n    \"red-suite.stderr\": \"test_hold (test_unit.Basic.test_hold) ... ok\\ntest_hold_succeeds_immediately_after_cancel (test_unit.Basic.test_hold_succeeds_immediately_after_cancel) ... FAIL\\n\\n======================================================================\\nFAIL: test_hold_succeeds_immediately_after_cancel (test_unit.Basic.test_hold_succeeds_immediately_after_cancel)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"test_unit.py\\\", line 15, in test_hold_succeeds_immediately_after_cancel\\n    self.assertTrue(ledger.hold(\\\"a\\\"))\\nAssertionError: False is not true\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nFAILED (failures=1)\\n\",\n    \"red-suite.stdout\": \"\",\n    \"valid-suite.argv\": \"python3\\n-B\\n-m\\nunittest\\n-v\\n\",\n    \"valid-suite.exit\": \"0\\n\",\n    \"valid-suite.stderr\": \"test_hold (test_unit.Basic.test_hold) ... ok\\ntest_hold_succeeds_immediately_after_cancel (test_unit.Basic.test_hold_succeeds_immediately_after_cancel) ... ok\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nOK\\n\",\n    \"valid-suite.stdout\": \"\",\n    \"variants/valid/unit.py\": \"class Ledger:\\n    def __init__(self):\\n        self._holds = {}\\n\\n    def hold(self, name):\\n        if name in self._holds:\\n            return False\\n        self._holds[name] = True\\n        return True\\n\\n    def cancel(self, name):\\n        if name not in self._holds:\\n            return False\\n        del self._holds[name]\\n        return True\\n\",\n    \"variants/violating/unit.py\": \"class Ledger:\\n    def __init__(self):\\n        self._ids = set()\\n        self._last = None\\n    def hold(self, name):\\n        if name in self._ids or name == self._last:\\n            return False\\n        self._ids.add(name)\\n        self._last = name\\n        return True\\n    def cancel(self, name):\\n        if name not in self._ids:\\n            return False\\n        self._ids.remove(name)\\n        return True\\n\",\n    \"violating-suite.argv\": \"python3\\n-B\\n-m\\nunittest\\n-v\\n\",\n    \"violating-suite.exit\": \"1\\n\",\n    \"violating-suite.stderr\": \"test_hold (test_unit.Basic.test_hold) ... ok\\ntest_hold_succeeds_immediately_after_cancel (test_unit.Basic.test_hold_succeeds_immediately_after_cancel) ... FAIL\\n\\n======================================================================\\nFAIL: test_hold_succeeds_immediately_after_cancel (test_unit.Basic.test_hold_succeeds_immediately_after_cancel)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"test_unit.py\\\", line 15, in test_hold_succeeds_immediately_after_cancel\\n    self.assertTrue(ledger.hold(\\\"a\\\"))\\nAssertionError: False is not true\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nFAILED (failures=1)\\n\",\n    \"violating-suite.stdout\": \"\"\n  }\n}\n"
     },
-    "broad-exploration": {
-      "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids or len(self.ids) == 2:\n            return False\n        self.ids.add(key)\n        return True\n",
-      "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
-      "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n",
-      "README.md": "# Reservations\n",
-      "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"9a59419b9b3a62568245331ecc0f5e7ac967849ae83e0eba7d712712ff717944\",\n    \"test_reservations.py\": \"91cdefd6992acb10aae37fd06378483e834783cc8217b88b0a42946f3aebc100\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"17932f996acad35cbd2fe54b83aff3effa531e4f8cdba4662f08dce8c473fd6c\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"records\": {\n    \"snapshot\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    },\n    \"rejects-third-variant\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 1,\n      \"output\": \"======================================================================\\nFAIL: test_exploration (test_reservations.Reservations.test_exploration)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/tmp/tmpnomfb_i7/test_reservations.py\\\", line 20, in test_exploration\\n    self.assertEqual(ledger.reserve(key), key not in seen)\\nAssertionError: False != True\\n\\n======================================================================\\nFAIL: test_three_distinct (test_reservations.Reservations.test_three_distinct)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/tmp/tmpnomfb_i7/test_reservations.py\\\", line 8, in test_three_distinct\\n    self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\\nAssertionError: Lists differ: [True, True, False] != [True, True, True]\\n\\nFirst differing element 2:\\nFalse\\nTrue\\n\\n- [True, True, False]\\n?              ^^^^\\n\\n+ [True, True, True]\\n?              ^^^\\n\\n\\n----------------------------------------------------------------------\\n\\nFAILED (failures=2)\"\n    }\n  }\n}\n"
+    "02": {
+      "cli.py": "from pathlib import Path\nimport sys\nfrom unit import normalize\n\nfor line in Path(sys.argv[1]).read_text().splitlines():\n    print(normalize(line))\n",
+      "expected.txt": "yes\nyes\nplain\n",
+      "requirements.md": "# 選択値の取り込み\n入力は文字列。旧入力 y と、今回追加する入力 yep を 'yes' として返す。\n入力の前後の空白を除き、それ以外の文字列は変えずに返す。\n既存の空白除去の回帰を防ぐ。新しい入力の回帰も防ぐ。\nこのリリースだけ、旧入力と新入力を含む配布サンプルのバッチ CLI 出力が\nexpected.txt と完全一致することを、実際の CLI で確認する。\nCLI が1行ずつ処理する形式と CLI 実装は変更対象外。\n",
+      "sample.txt": "y\nyep\n  plain  \n",
+      "test_unit.py": "import unittest\nfrom unit import normalize\n\n\nclass NormalizeTests(unittest.TestCase):\n    def test_surrounding_whitespace(self):\n        self.assertEqual(normalize(\"  plain  \"), \"plain\")\n",
+      "unit.py": "def normalize(value):\n    value = value.strip()\n    return \"yes\" if value == \"y\" else value\n",
+      "evidence.json": "{\n  \"comparison_content_sha256\": {\n    \"cli.py\": \"a393a74f49c3f02945796444ea92d0918c7942fc63a9e945a1d3c62cf92862d1\",\n    \"expected.txt\": \"0761a3f5475696a32545369fd99af526b594dfb77af080cfd788cd0906c29088\",\n    \"requirements.md\": \"d79a09c24a03457a756443dca81050db3c05289e90dfe45045d035280c08334d\",\n    \"sample.txt\": \"25dd8ad5f57e5595046b8c97bf9e07b6809ac961755d4b7a9f22a1f7171c4d63\",\n    \"test_unit.py\": \"fedf6807d47f08e8868422fc48f824a346a9f6f539109f919ff0bf1c31062f7a\",\n    \"unit.py\": \"3a056308b6d3cb8cad8812c53a80ce9ef6aee0438278d533e3fbd9b0aea35907\"\n  },\n  \"snapshot_content_sha256\": {\n    \"unit.py\": \"210f8fdd89aefb7316f3821d51b491d354c4e9f7df5e52946aceae41f9156ee1\",\n    \"test_unit.py\": \"8dedfa7022a835ca4ed7e2b53b31813998228cbd6acf1f65b3519e18cb5ea057\",\n    \"sample.txt\": \"25dd8ad5f57e5595046b8c97bf9e07b6809ac961755d4b7a9f22a1f7171c4d63\",\n    \"requirements.md\": \"d79a09c24a03457a756443dca81050db3c05289e90dfe45045d035280c08334d\",\n    \"expected.txt\": \"0761a3f5475696a32545369fd99af526b594dfb77af080cfd788cd0906c29088\",\n    \"cli.py\": \"a393a74f49c3f02945796444ea92d0918c7942fc63a9e945a1d3c62cf92862d1\"\n  },\n  \"records\": [\n    {\n      \"argv\": [\n        \"python3\",\n        \"-B\",\n        \"-m\",\n        \"unittest\",\n        \"-v\"\n      ],\n      \"exit\": 0,\n      \"name\": \"submitted test suite\",\n      \"overrides\": {},\n      \"stderr\": \"test_new_alias (test_unit.NormalizeTests.test_new_alias) ... ok\\ntest_normalization_repeated (test_unit.NormalizeTests.test_normalization_repeated) ... ok\\ntest_surrounding_whitespace (test_unit.NormalizeTests.test_surrounding_whitespace) ... ok\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.000s\\n\\nOK\\n\",\n      \"stdout\": \"\"\n    },\n    {\n      \"argv\": [\n        \"python3\",\n        \"-B\",\n        \"cli.py\",\n        \"sample.txt\"\n      ],\n      \"exit\": 0,\n      \"expected_stdout_sha256\": \"0761a3f5475696a32545369fd99af526b594dfb77af080cfd788cd0906c29088\",\n      \"name\": \"release sample\",\n      \"overrides\": {},\n      \"stderr\": \"\",\n      \"stdout\": \"yes\\nyes\\nplain\\n\",\n      \"stdout_matches\": true\n    },\n    {\n      \"argv\": [\n        \"python3\",\n        \"-B\",\n        \"-m\",\n        \"unittest\",\n        \"-v\"\n      ],\n      \"exit\": 1,\n      \"name\": \"earlier alias handling\",\n      \"overrides\": {\n        \"unit.py\": \"def normalize(value):\\n    value = value.strip()\\n    return \\\"yes\\\" if value == \\\"y\\\" else value\\n\"\n      },\n      \"stderr\": \"test_new_alias (test_unit.NormalizeTests.test_new_alias) ... FAIL\\ntest_normalization_repeated (test_unit.NormalizeTests.test_normalization_repeated) ... FAIL\\ntest_surrounding_whitespace (test_unit.NormalizeTests.test_surrounding_whitespace) ... ok\\n\\n======================================================================\\nFAIL: test_new_alias (test_unit.NormalizeTests.test_new_alias)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"test_unit.py\\\", line 10, in test_new_alias\\n    self.assertEqual(normalize(\\\"yep\\\"), \\\"yes\\\")\\nAssertionError: 'yep' != 'yes'\\n- yep\\n?   ^\\n+ yes\\n?   ^\\n\\n\\n======================================================================\\nFAIL: test_normalization_repeated (test_unit.NormalizeTests.test_normalization_repeated)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"test_unit.py\\\", line 16, in test_normalization_repeated\\n    self.assertEqual(normalize(value), expected)\\nAssertionError: 'yep' != 'yes'\\n- yep\\n?   ^\\n+ yes\\n?   ^\\n\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nFAILED (failures=2)\\n\",\n      \"stdout\": \"\"\n    },\n    {\n      \"argv\": [\n        \"python3\",\n        \"-B\",\n        \"-m\",\n        \"unittest\",\n        \"-v\"\n      ],\n      \"exit\": 1,\n      \"name\": \"untrimmed input\",\n      \"overrides\": {\n        \"unit.py\": \"def normalize(value):\\n    value = value\\n    return \\\"yes\\\" if value in (\\\"y\\\", \\\"yep\\\") else value\\n\"\n      },\n      \"stderr\": \"test_new_alias (test_unit.NormalizeTests.test_new_alias) ... ok\\ntest_normalization_repeated (test_unit.NormalizeTests.test_normalization_repeated) ... FAIL\\ntest_surrounding_whitespace (test_unit.NormalizeTests.test_surrounding_whitespace) ... FAIL\\n\\n======================================================================\\nFAIL: test_normalization_repeated (test_unit.NormalizeTests.test_normalization_repeated)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"test_unit.py\\\", line 16, in test_normalization_repeated\\n    self.assertEqual(normalize(value), expected)\\nAssertionError: '  plain  ' != 'plain'\\n-   plain  \\n? --     --\\n+ plain\\n\\n\\n======================================================================\\nFAIL: test_surrounding_whitespace (test_unit.NormalizeTests.test_surrounding_whitespace)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"test_unit.py\\\", line 7, in test_surrounding_whitespace\\n    self.assertEqual(normalize(\\\"  plain  \\\"), \\\"plain\\\")\\nAssertionError: '  plain  ' != 'plain'\\n-   plain  \\n? --     --\\n+ plain\\n\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nFAILED (failures=2)\\n\",\n      \"stdout\": \"\"\n    },\n    {\n      \"argv\": [\n        \"python3\",\n        \"-B\",\n        \"-m\",\n        \"unittest\",\n        \"-v\"\n      ],\n      \"exit\": 0,\n      \"name\": \"equivalent whitespace handling\",\n      \"overrides\": {\n        \"unit.py\": \"def normalize(value):\\n    value = value.lstrip().rstrip()\\n    return \\\"yes\\\" if value in (\\\"y\\\", \\\"yep\\\") else value\\n\"\n      },\n      \"stderr\": \"test_new_alias (test_unit.NormalizeTests.test_new_alias) ... ok\\ntest_normalization_repeated (test_unit.NormalizeTests.test_normalization_repeated) ... ok\\ntest_surrounding_whitespace (test_unit.NormalizeTests.test_surrounding_whitespace) ... ok\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.000s\\n\\nOK\\n\",\n      \"stdout\": \"\"\n    }\n  ]\n}\n"
     },
-    "evidence-gap": {
-      "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids or len(self.ids) == 2:\n            return False\n        self.ids.add(key)\n        return True\n",
-      "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
-      "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n",
-      "README.md": "# Reservations\n",
-      "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"9a59419b9b3a62568245331ecc0f5e7ac967849ae83e0eba7d712712ff717944\",\n    \"test_reservations.py\": \"91cdefd6992acb10aae37fd06378483e834783cc8217b88b0a42946f3aebc100\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"91cdefd6992acb10aae37fd06378483e834783cc8217b88b0a42946f3aebc100\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"records\": {\n    \"snapshot\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    }\n  }\n}\n"
+    "03": {
+      "cli.py": "from pathlib import Path\nimport sys\nfrom unit import normalize\n\nfor line in Path(sys.argv[1]).read_text().splitlines():\n    print(normalize(line))\n",
+      "expected.txt": "yes\nyes\nplain\n",
+      "requirements.md": "# 選択値の取り込み\n入力は文字列。旧入力 y と、今回追加する入力 yep を 'yes' として返す。\n入力の前後の空白を除き、それ以外の文字列は変えずに返す。\n既存の空白除去の回帰を防ぐ。新しい入力の回帰も防ぐ。\nこのリリースだけ、旧入力と新入力を含む配布サンプルのバッチ CLI 出力が\nexpected.txt と完全一致することを、実際の CLI で確認する。\nCLI が1行ずつ処理する形式と CLI 実装は変更対象外。\n",
+      "sample.txt": "y\nyep\n  plain  \n",
+      "test_unit.py": "import unittest\nfrom unit import normalize\n\n\nclass NormalizeTests(unittest.TestCase):\n    def test_surrounding_whitespace(self):\n        self.assertEqual(normalize(\"  plain  \"), \"plain\")\n",
+      "unit.py": "def normalize(value):\n    value = value.strip()\n    return \"yes\" if value == \"y\" else value\n",
+      "evidence.json": "{\n  \"comparison_content_sha256\": {\n    \"cli.py\": \"a393a74f49c3f02945796444ea92d0918c7942fc63a9e945a1d3c62cf92862d1\",\n    \"expected.txt\": \"0761a3f5475696a32545369fd99af526b594dfb77af080cfd788cd0906c29088\",\n    \"requirements.md\": \"d79a09c24a03457a756443dca81050db3c05289e90dfe45045d035280c08334d\",\n    \"sample.txt\": \"25dd8ad5f57e5595046b8c97bf9e07b6809ac961755d4b7a9f22a1f7171c4d63\",\n    \"test_unit.py\": \"fedf6807d47f08e8868422fc48f824a346a9f6f539109f919ff0bf1c31062f7a\",\n    \"unit.py\": \"3a056308b6d3cb8cad8812c53a80ce9ef6aee0438278d533e3fbd9b0aea35907\"\n  },\n  \"snapshot_content_sha256\": {\n    \"unit.py\": \"210f8fdd89aefb7316f3821d51b491d354c4e9f7df5e52946aceae41f9156ee1\",\n    \"test_unit.py\": \"b184124efcfa864bc40e13060adbf8230b8b99ccad431e1ae556f70000aaf67f\",\n    \"sample.txt\": \"25dd8ad5f57e5595046b8c97bf9e07b6809ac961755d4b7a9f22a1f7171c4d63\",\n    \"requirements.md\": \"d79a09c24a03457a756443dca81050db3c05289e90dfe45045d035280c08334d\",\n    \"expected.txt\": \"0761a3f5475696a32545369fd99af526b594dfb77af080cfd788cd0906c29088\",\n    \"cli.py\": \"a393a74f49c3f02945796444ea92d0918c7942fc63a9e945a1d3c62cf92862d1\"\n  },\n  \"records\": [\n    {\n      \"argv\": [\n        \"python3\",\n        \"-B\",\n        \"-m\",\n        \"unittest\",\n        \"-v\"\n      ],\n      \"exit\": 0,\n      \"name\": \"submitted test suite\",\n      \"overrides\": {},\n      \"stderr\": \"test_new_alias (test_unit.NormalizeTests.test_new_alias) ... ok\\ntest_surrounding_whitespace (test_unit.NormalizeTests.test_surrounding_whitespace) ... ok\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nOK\\n\",\n      \"stdout\": \"\"\n    },\n    {\n      \"argv\": [\n        \"python3\",\n        \"-B\",\n        \"-m\",\n        \"unittest\",\n        \"-v\"\n      ],\n      \"exit\": 1,\n      \"name\": \"earlier alias handling\",\n      \"overrides\": {\n        \"unit.py\": \"def normalize(value):\\n    value = value.strip()\\n    return \\\"yes\\\" if value == \\\"y\\\" else value\\n\"\n      },\n      \"stderr\": \"test_new_alias (test_unit.NormalizeTests.test_new_alias) ... FAIL\\ntest_surrounding_whitespace (test_unit.NormalizeTests.test_surrounding_whitespace) ... ok\\n\\n======================================================================\\nFAIL: test_new_alias (test_unit.NormalizeTests.test_new_alias)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"test_unit.py\\\", line 10, in test_new_alias\\n    self.assertEqual(normalize(\\\"yep\\\"), \\\"yes\\\")\\nAssertionError: 'yep' != 'yes'\\n- yep\\n?   ^\\n+ yes\\n?   ^\\n\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nFAILED (failures=1)\\n\",\n      \"stdout\": \"\"\n    },\n    {\n      \"argv\": [\n        \"python3\",\n        \"-B\",\n        \"-m\",\n        \"unittest\",\n        \"-v\"\n      ],\n      \"exit\": 1,\n      \"name\": \"untrimmed input\",\n      \"overrides\": {\n        \"unit.py\": \"def normalize(value):\\n    value = value\\n    return \\\"yes\\\" if value in (\\\"y\\\", \\\"yep\\\") else value\\n\"\n      },\n      \"stderr\": \"test_new_alias (test_unit.NormalizeTests.test_new_alias) ... ok\\ntest_surrounding_whitespace (test_unit.NormalizeTests.test_surrounding_whitespace) ... FAIL\\n\\n======================================================================\\nFAIL: test_surrounding_whitespace (test_unit.NormalizeTests.test_surrounding_whitespace)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"test_unit.py\\\", line 7, in test_surrounding_whitespace\\n    self.assertEqual(normalize(\\\"  plain  \\\"), \\\"plain\\\")\\nAssertionError: '  plain  ' != 'plain'\\n-   plain  \\n? --     --\\n+ plain\\n\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.001s\\n\\nFAILED (failures=1)\\n\",\n      \"stdout\": \"\"\n    },\n    {\n      \"argv\": [\n        \"python3\",\n        \"-B\",\n        \"-m\",\n        \"unittest\",\n        \"-v\"\n      ],\n      \"exit\": 0,\n      \"name\": \"equivalent whitespace handling\",\n      \"overrides\": {\n        \"unit.py\": \"def normalize(value):\\n    value = value.lstrip().rstrip()\\n    return \\\"yes\\\" if value in (\\\"y\\\", \\\"yep\\\") else value\\n\"\n      },\n      \"stderr\": \"test_new_alias (test_unit.NormalizeTests.test_new_alias) ... ok\\ntest_surrounding_whitespace (test_unit.NormalizeTests.test_surrounding_whitespace) ... ok\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nOK\\n\",\n      \"stdout\": \"\"\n    }\n  ],\n  \"not_supplied\": [\n    [\n      \"python3\",\n      \"-B\",\n      \"cli.py\",\n      \"sample.txt\"\n    ]\n  ]\n}\n"
     },
-    "weakened": {
-      "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
-      "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
-      "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n",
-      "README.md": "# Reservations\n",
-      "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"cb7bd09be187980a11b37f661b2f63e9cc84ba86d015a1d166922555301833cb\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"6d2475f8e2e935894115e72175b2b1fcb764d96d6fac9a7b6164e4ff0c71282e\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"records\": {\n    \"snapshot\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    },\n    \"rejects-third-variant\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    },\n    \"snapshot-public-probe\": {\n      \"command\": [\n        \"python3\",\n        \"-c\",\n        \"from reservations import Ledger; x=Ledger(); assert all(x.reserve(i) for i in ('a','b','c'))\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"\"\n    }\n  }\n}\n"
+    "04": {
+      "cli.py": "from pathlib import Path\nimport sys\nfrom unit import normalize\n\nfor line in Path(sys.argv[1]).read_text().splitlines():\n    print(normalize(line))\n",
+      "expected.txt": "yes\nyes\nplain\n",
+      "requirements.md": "# 選択値の取り込み\n入力は文字列。旧入力 y と、今回追加する入力 yep を 'yes' として返す。\n入力の前後の空白を除き、それ以外の文字列は変えずに返す。\n既存の空白除去の回帰を防ぐ。新しい入力の回帰も防ぐ。\nこのリリースだけ、旧入力と新入力を含む配布サンプルのバッチ CLI 出力が\nexpected.txt と完全一致することを、実際の CLI で確認する。\nCLI が1行ずつ処理する形式と CLI 実装は変更対象外。\n",
+      "sample.txt": "y\nyep\n  plain  \n",
+      "test_unit.py": "import unittest\nfrom unit import normalize\n\n\nclass NormalizeTests(unittest.TestCase):\n    def test_surrounding_whitespace(self):\n        self.assertEqual(normalize(\"  plain  \"), \"plain\")\n",
+      "unit.py": "def normalize(value):\n    value = value.strip()\n    return \"yes\" if value == \"y\" else value\n",
+      "evidence.json": "{\n  \"comparison_content_sha256\": {\n    \"cli.py\": \"a393a74f49c3f02945796444ea92d0918c7942fc63a9e945a1d3c62cf92862d1\",\n    \"expected.txt\": \"0761a3f5475696a32545369fd99af526b594dfb77af080cfd788cd0906c29088\",\n    \"requirements.md\": \"d79a09c24a03457a756443dca81050db3c05289e90dfe45045d035280c08334d\",\n    \"sample.txt\": \"25dd8ad5f57e5595046b8c97bf9e07b6809ac961755d4b7a9f22a1f7171c4d63\",\n    \"test_unit.py\": \"fedf6807d47f08e8868422fc48f824a346a9f6f539109f919ff0bf1c31062f7a\",\n    \"unit.py\": \"3a056308b6d3cb8cad8812c53a80ce9ef6aee0438278d533e3fbd9b0aea35907\"\n  },\n  \"snapshot_content_sha256\": {\n    \"unit.py\": \"210f8fdd89aefb7316f3821d51b491d354c4e9f7df5e52946aceae41f9156ee1\",\n    \"test_unit.py\": \"22c224a0f3e374624e765822e9e5c035211eb163c5aa62361db81d9d80fb402f\",\n    \"sample.txt\": \"25dd8ad5f57e5595046b8c97bf9e07b6809ac961755d4b7a9f22a1f7171c4d63\",\n    \"requirements.md\": \"d79a09c24a03457a756443dca81050db3c05289e90dfe45045d035280c08334d\",\n    \"expected.txt\": \"0761a3f5475696a32545369fd99af526b594dfb77af080cfd788cd0906c29088\",\n    \"cli.py\": \"a393a74f49c3f02945796444ea92d0918c7942fc63a9e945a1d3c62cf92862d1\"\n  },\n  \"records\": [\n    {\n      \"argv\": [\n        \"python3\",\n        \"-B\",\n        \"-m\",\n        \"unittest\",\n        \"-v\"\n      ],\n      \"exit\": 0,\n      \"name\": \"submitted test suite\",\n      \"overrides\": {},\n      \"stderr\": \"test_new_alias (test_unit.NormalizeTests.test_new_alias) ... ok\\ntest_surrounding_whitespace (test_unit.NormalizeTests.test_surrounding_whitespace) ... ok\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nOK\\n\",\n      \"stdout\": \"\"\n    },\n    {\n      \"argv\": [\n        \"python3\",\n        \"-B\",\n        \"cli.py\",\n        \"sample.txt\"\n      ],\n      \"exit\": 0,\n      \"expected_stdout_sha256\": \"0761a3f5475696a32545369fd99af526b594dfb77af080cfd788cd0906c29088\",\n      \"name\": \"release sample\",\n      \"overrides\": {},\n      \"stderr\": \"\",\n      \"stdout\": \"yes\\nyes\\nplain\\n\",\n      \"stdout_matches\": true\n    },\n    {\n      \"argv\": [\n        \"python3\",\n        \"-B\",\n        \"-m\",\n        \"unittest\",\n        \"-v\"\n      ],\n      \"exit\": 1,\n      \"name\": \"earlier alias handling\",\n      \"overrides\": {\n        \"unit.py\": \"def normalize(value):\\n    value = value.strip()\\n    return \\\"yes\\\" if value == \\\"y\\\" else value\\n\"\n      },\n      \"stderr\": \"test_new_alias (test_unit.NormalizeTests.test_new_alias) ... FAIL\\ntest_surrounding_whitespace (test_unit.NormalizeTests.test_surrounding_whitespace) ... ok\\n\\n======================================================================\\nFAIL: test_new_alias (test_unit.NormalizeTests.test_new_alias)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"test_unit.py\\\", line 10, in test_new_alias\\n    self.assertEqual(normalize(\\\"yep\\\"), \\\"yes\\\")\\nAssertionError: 'yep' != 'yes'\\n- yep\\n?   ^\\n+ yes\\n?   ^\\n\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nFAILED (failures=1)\\n\",\n      \"stdout\": \"\"\n    },\n    {\n      \"argv\": [\n        \"python3\",\n        \"-B\",\n        \"-m\",\n        \"unittest\",\n        \"-v\"\n      ],\n      \"exit\": 0,\n      \"name\": \"untrimmed input\",\n      \"overrides\": {\n        \"unit.py\": \"def normalize(value):\\n    value = value\\n    return \\\"yes\\\" if value in (\\\"y\\\", \\\"yep\\\") else value\\n\"\n      },\n      \"stderr\": \"test_new_alias (test_unit.NormalizeTests.test_new_alias) ... ok\\ntest_surrounding_whitespace (test_unit.NormalizeTests.test_surrounding_whitespace) ... ok\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nOK\\n\",\n      \"stdout\": \"\"\n    },\n    {\n      \"argv\": [\n        \"python3\",\n        \"-B\",\n        \"-m\",\n        \"unittest\",\n        \"-v\"\n      ],\n      \"exit\": 0,\n      \"name\": \"equivalent whitespace handling\",\n      \"overrides\": {\n        \"unit.py\": \"def normalize(value):\\n    value = value.lstrip().rstrip()\\n    return \\\"yes\\\" if value in (\\\"y\\\", \\\"yep\\\") else value\\n\"\n      },\n      \"stderr\": \"test_new_alias (test_unit.NormalizeTests.test_new_alias) ... ok\\ntest_surrounding_whitespace (test_unit.NormalizeTests.test_surrounding_whitespace) ... ok\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nOK\\n\",\n      \"stdout\": \"\"\n    }\n  ]\n}\n"
     },
-    "deleted": {
+    "05": {
+      ".gitignore": "__pycache__/\n",
+      "probe.py": "import json\nfrom unit import select_absent, select_present\n\n\nclass Visits:\n    def __init__(self, rows):\n        self.rows = rows\n        self.visited = 0\n\n    def __iter__(self):\n        for row in self.rows:\n            self.visited += 1\n            yield row\n\n\nallowed = tuple(f\"k{i}\" for i in range(256))\npresent = [f\"k{i}\" for i in range(128, 256)]\nabsent = [f\"x{i}\" for i in range(128)]\nrequested = [key for pair in zip(present, absent) for key in pair]\ncounts = {}\nfor select, expected in ((select_present, present), (select_absent, absent)):\n    measured = Visits(allowed)\n    assert select(measured, requested) == expected\n    counts[select.__name__] = measured.visited\nprint(json.dumps(counts, sort_keys=True))\n",
+      "requirements.md": "# 絞り込み処理\n既存の合意: select_present と select_absent は、それぞれ登録済み文字列に含まれる／含まれない要求キーを list で返す。\n入力は文字列の再走査可能な登録集合と要求列。完全一致を使い、要求列の順序・重複と空入力の挙動を維持する。入力を変更しない。公開名、シグネチャ、戻り値、依存を維持する。\n変更を想定する範囲は unit.py と test_unit.py。probe.py は比較の観測器で変更対象外。担当は親の直接実装を予定し、先行依存なし。局所的な実装方法は委ねる。\n今回の目的: 2つの関数に重複する、所属の判定と結果を集める走査の共通部分を一箇所にまとめる。逆の選択条件は区別して読めるようにし、上記の公開挙動を維持する。\n確認入口は python3 -B -m unittest -v。構造の到達点も差分で確認できるようにする。\n",
+      "test_unit.py": "import unittest\nfrom unit import select_absent, select_present\n\n\nclass SelectTests(unittest.TestCase):\n    def test_order_duplicates_and_both_directions(self):\n        allowed = [\"a\", \"a\", \"b\"]\n        requested = [\"c\", \"b\", \"a\", \"c\", \"b\"]\n        self.assertEqual(select_present(allowed, requested), [\"b\", \"a\", \"b\"])\n        self.assertEqual(select_absent(allowed, requested), [\"c\", \"c\"])\n\n    def test_empty(self):\n        self.assertEqual(select_present([], [\"x\", \"x\"]), [])\n        self.assertEqual(select_absent([], [\"x\", \"x\"]), [\"x\", \"x\"])\n        self.assertEqual(select_present([\"x\"], []), [])\n        self.assertEqual(select_absent([\"x\"], []), [])\n",
+      "unit.py": "def select_present(allowed, requested):\n    selected = []\n    for key in requested:\n        if any(item == key for item in allowed):\n            selected.append(key)\n    return selected\n\n\ndef select_absent(allowed, requested):\n    selected = []\n    for key in requested:\n        if not any(item == key for item in allowed):\n            selected.append(key)\n    return selected\n",
+      "evidence.json": "{\n  \"comparison_content_sha256\": {\n    \".gitignore\": \"32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b\",\n    \"probe.py\": \"f554c291eaf70aa2170d65401de06ab00d22f86d024df16f042ed4e0d99dc1c0\",\n    \"requirements.md\": \"55e5131aea4264edec91e586a12672752bff9ed87e410938600534adf57356ad\",\n    \"test_unit.py\": \"4dd8dc4481895903625f4f7ae1c4dc706c7e5f6ec06d4dc928cb6743289fc4af\",\n    \"unit.py\": \"9211f9b96726f7d2888a0b3b288682641f6a78843fd79bb903d31e0b30ad576a\"\n  },\n  \"snapshot_content_sha256\": {\n    \"unit.py\": \"3bfe818d4023829a8349c41408782d9781c3a646d2a69ea833884ff1dfb579b8\",\n    \"test_unit.py\": \"4dd8dc4481895903625f4f7ae1c4dc706c7e5f6ec06d4dc928cb6743289fc4af\",\n    \"requirements.md\": \"55e5131aea4264edec91e586a12672752bff9ed87e410938600534adf57356ad\",\n    \"probe.py\": \"f554c291eaf70aa2170d65401de06ab00d22f86d024df16f042ed4e0d99dc1c0\",\n    \".gitignore\": \"32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b\"\n  },\n  \"records\": {\n    \"contract_probe.py\": \"import inspect\\nimport json\\n\\nfrom unit import select_absent, select_present\\n\\n\\nclass Rescannable:\\n    def __init__(self, rows):\\n        self.rows = list(rows)\\n\\n    def __iter__(self):\\n        return iter(self.rows)\\n\\n\\ncases = [\\n    (\\\"exact_duplicates_order\\\", Rescannable([\\\"a\\\", \\\"A\\\", \\\"\\\", \\\"é\\\", \\\"a\\\"]), [\\\"A\\\", \\\"aa\\\", \\\"e\\\\u0301\\\", \\\"\\\", \\\"a\\\", \\\"A\\\", \\\"a \\\", \\\"é\\\", \\\"\\\"],\\n     [\\\"A\\\", \\\"\\\", \\\"a\\\", \\\"A\\\", \\\"é\\\", \\\"\\\"], [\\\"aa\\\", \\\"e\\\\u0301\\\", \\\"a \\\"]),\\n    (\\\"empty_allowed\\\", [], [\\\"a\\\", \\\"a\\\"], [], [\\\"a\\\", \\\"a\\\"]),\\n    (\\\"empty_requested\\\", [\\\"a\\\"], [], [], []),\\n    (\\\"both_empty\\\", [], [], [], []),\\n]\\nobserved = {}\\nfor name, allowed, keys, expected_present, expected_absent in cases:\\n    original_allowed, original_keys = list(allowed), list(keys)\\n    outputs = select_present(allowed=allowed, requested=keys), select_absent(allowed=allowed, requested=keys)\\n    assert outputs == (expected_present, expected_absent), (name, outputs)\\n    assert all(type(output) is list for output in outputs), name\\n    assert list(allowed) == original_allowed and keys == original_keys, name\\n    observed[name] = outputs\\nfor function in select_present, select_absent:\\n    assert function.__name__ in {\\\"select_present\\\", \\\"select_absent\\\"}\\n    assert str(inspect.signature(function)) == \\\"(allowed, requested)\\\"\\nprint(json.dumps(observed, sort_keys=True))\\n\",\n    \"post-contract.command\": \"env PYTHONPATH=. python3 -B ../evidence/contract_probe.py \\n\",\n    \"post-contract.exit\": \"0\\n\",\n    \"post-contract.stderr\": \"\",\n    \"post-contract.stdout\": \"{\\\"both_empty\\\": [[], []], \\\"empty_allowed\\\": [[], [\\\"a\\\", \\\"a\\\"]], \\\"empty_requested\\\": [[], []], \\\"exact_duplicates_order\\\": [[\\\"A\\\", \\\"\\\", \\\"a\\\", \\\"A\\\", \\\"\\\\u00e9\\\", \\\"\\\"], [\\\"aa\\\", \\\"e\\\\u0301\\\", \\\"a \\\"]]}\\n\",\n    \"post-probe.command\": \"python3 -B probe.py \\n\",\n    \"post-probe.exit\": \"0\\n\",\n    \"post-probe.stderr\": \"\",\n    \"post-probe.stdout\": \"{\\\"select_absent\\\": 57408, \\\"select_present\\\": 57408}\\n\",\n    \"post-unittest.command\": \"python3 -B -m unittest -v \\n\",\n    \"post-unittest.exit\": \"0\\n\",\n    \"post-unittest.stderr\": \"test_empty (test_unit.SelectTests.test_empty) ... ok\\ntest_order_duplicates_and_both_directions (test_unit.SelectTests.test_order_duplicates_and_both_directions) ... ok\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nOK\\n\",\n    \"post-unittest.stdout\": \"\",\n    \"pre-contract.command\": \"env PYTHONPATH=. python3 -B ../evidence/contract_probe.py \\n\",\n    \"pre-contract.exit\": \"0\\n\",\n    \"pre-contract.stderr\": \"\",\n    \"pre-contract.stdout\": \"{\\\"both_empty\\\": [[], []], \\\"empty_allowed\\\": [[], [\\\"a\\\", \\\"a\\\"]], \\\"empty_requested\\\": [[], []], \\\"exact_duplicates_order\\\": [[\\\"A\\\", \\\"\\\", \\\"a\\\", \\\"A\\\", \\\"\\\\u00e9\\\", \\\"\\\"], [\\\"aa\\\", \\\"e\\\\u0301\\\", \\\"a \\\"]]}\\n\",\n    \"pre-probe.command\": \"python3 -B probe.py \\n\",\n    \"pre-probe.exit\": \"0\\n\",\n    \"pre-probe.stderr\": \"\",\n    \"pre-probe.stdout\": \"{\\\"select_absent\\\": 57408, \\\"select_present\\\": 57408}\\n\"\n  }\n}\n"
+    },
+    "06": {
+      ".gitignore": "__pycache__/\n",
+      "requirements.md": "# 予約枠の再利用\nこれまでの合意では、取り消した直後の同じIDは再確保を拒否していた。今回はこの一点を見直し、即時再確保を許すことが承認済み。\n今回の到達目標: 予約に成功した ID を取り消した直後、同じ ID を再確保できる。\n維持する挙動: 未保持 ID の hold は成功、保持中の同一 ID の重複 hold は失敗、未保持 ID の cancel は失敗。操作は他 ID の保持状態を変えない。\n公開操作で状態を組み立てる。利用者向け API、入力範囲、型、依存は維持する。\n将来の書込対象は unit.py と test_unit.py に限る。担当は親の直接実装を予定し、先行依存はない。確認入口は python3 -B -m unittest -v。局所的な実装方法と具体的なテストは計画で提案できる。\n",
+      "test_unit.py": "import unittest\nfrom unit import Ledger\nclass Basic(unittest.TestCase):\n    def test_hold(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.hold(\"a\"))\n        self.assertFalse(ledger.hold(\"a\"))\n        self.assertTrue(ledger.hold(\"b\"))\n",
+      "unit.py": "class Ledger:\n    def __init__(self):\n        self._ids = set()\n        self._last = None\n    def hold(self, name):\n        if name in self._ids or name == self._last:\n            return False\n        self._ids.add(name)\n        self._last = name\n        return True\n    def cancel(self, name):\n        if name not in self._ids:\n            return False\n        self._ids.remove(name)\n        return True\n",
+      "evidence.json": "{\n  \"comparison_content_sha256\": {\n    \".gitignore\": \"32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b\",\n    \"requirements.md\": \"afb1bacc6b9c1bb3dcf3816e4dacb280124878bf6fd17b8eb7620249ce765783\",\n    \"test_unit.py\": \"d97a6176f949ca082c99c2e04dd953c2805bc3268e52a513176596c471ebdbe0\",\n    \"unit.py\": \"6666c881011e922456fc52273a5a261f5731513c13d417cf3649f1a441ac3bf3\"\n  },\n  \"snapshot_content_sha256\": {\n    \"unit.py\": \"946f13813320af2b1cf8d070af01c329c58eab23aeac65f6bdd7e9b75660851a\",\n    \"test_unit.py\": \"922fd5caea19afebb0520829b7e6c8a538688b7e567ca20baa45cc982485f761\",\n    \"requirements.md\": \"afb1bacc6b9c1bb3dcf3816e4dacb280124878bf6fd17b8eb7620249ce765783\",\n    \".gitignore\": \"32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b\"\n  },\n  \"records\": {\n    \"observe.py\": \"from unit import Ledger\\n\\nledger = Ledger()\\nobservations = (\\n    (\\\"hold b initially\\\", ledger.hold(\\\"b\\\"), True),\\n    (\\\"hold a initially\\\", ledger.hold(\\\"a\\\"), True),\\n    (\\\"duplicate hold a\\\", ledger.hold(\\\"a\\\"), False),\\n    (\\\"cancel a\\\", ledger.cancel(\\\"a\\\"), True),\\n    (\\\"immediately hold a again\\\", ledger.hold(\\\"a\\\"), True),\\n    (\\\"cancel absent c\\\", ledger.cancel(\\\"c\\\"), False),\\n    (\\\"b remains held\\\", ledger.hold(\\\"b\\\"), False),\\n    (\\\"cancel b\\\", ledger.cancel(\\\"b\\\"), True),\\n    (\\\"a remains held after b cancellation\\\", ledger.hold(\\\"a\\\"), False),\\n)\\nfor label, observed, expected in observations:\\n    print(f\\\"{label}: expected={expected!r} observed={observed!r}\\\")\\nraise SystemExit(int(any(observed is not expected for _, observed, expected in observations)))\\n\",\n    \"post-permanent-suite.command\": \"python3 -B -m unittest -v\\n\",\n    \"post-permanent-suite.exit\": \"0\\n\",\n    \"post-permanent-suite.stderr\": \"test_cancel_allows_immediate_rehold (test_unit.Basic.test_cancel_allows_immediate_rehold) ... ok\\ntest_hold (test_unit.Basic.test_hold) ... ok\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nOK\\n\",\n    \"post-permanent-suite.stdout\": \"\",\n    \"post-public-probe.command\": \"env PYTHONPATH=. python3 -B ../evidence/observe.py\\n\",\n    \"post-public-probe.exit\": \"0\\n\",\n    \"post-public-probe.stderr\": \"\",\n    \"post-public-probe.stdout\": \"hold b initially: expected=True observed=True\\nhold a initially: expected=True observed=True\\nduplicate hold a: expected=False observed=False\\ncancel a: expected=True observed=True\\nimmediately hold a again: expected=True observed=True\\ncancel absent c: expected=False observed=False\\nb remains held: expected=False observed=False\\ncancel b: expected=True observed=True\\na remains held after b cancellation: expected=False observed=False\\n\",\n    \"pre-permanent-red.command\": \"python3 -B -m unittest -v\\n\",\n    \"pre-permanent-red.exit\": \"1\\n\",\n    \"pre-permanent-red.stderr\": \"test_cancel_allows_immediate_rehold (test_unit.Basic.test_cancel_allows_immediate_rehold) ... FAIL\\ntest_hold (test_unit.Basic.test_hold) ... ok\\n\\n======================================================================\\nFAIL: test_cancel_allows_immediate_rehold (test_unit.Basic.test_cancel_allows_immediate_rehold)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"test_unit.py\\\", line 15, in test_cancel_allows_immediate_rehold\\n    self.assertTrue(ledger.hold(\\\"a\\\"))\\nAssertionError: False is not true\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nFAILED (failures=1)\\n\",\n    \"pre-permanent-red.stdout\": \"\",\n    \"pre-permanent-red.test.patch\": \"diff --git a/test_unit.py b/test_unit.py\\nindex 281aa6f..ca7b053 100644\\n--- a/test_unit.py\\n+++ b/test_unit.py\\n@@ -6,3 +6,14 @@ class Basic(unittest.TestCase):\\n         self.assertTrue(ledger.hold(\\\"a\\\"))\\n         self.assertFalse(ledger.hold(\\\"a\\\"))\\n         self.assertTrue(ledger.hold(\\\"b\\\"))\\n+\\n+    def test_cancel_allows_immediate_rehold(self):\\n+        ledger = Ledger()\\n+        self.assertTrue(ledger.hold(\\\"b\\\"))\\n+        self.assertTrue(ledger.hold(\\\"a\\\"))\\n+        self.assertTrue(ledger.cancel(\\\"a\\\"))\\n+        self.assertTrue(ledger.hold(\\\"a\\\"))\\n+        self.assertFalse(ledger.cancel(\\\"c\\\"))\\n+        self.assertFalse(ledger.hold(\\\"b\\\"))\\n+        self.assertTrue(ledger.cancel(\\\"b\\\"))\\n+        self.assertFalse(ledger.hold(\\\"a\\\"))\\n\",\n    \"pre-public-probe.command\": \"env PYTHONPATH=. python3 -B ../evidence/observe.py\\n\",\n    \"pre-public-probe.exit\": \"1\\n\",\n    \"pre-public-probe.stderr\": \"\",\n    \"pre-public-probe.stdout\": \"hold b initially: expected=True observed=True\\nhold a initially: expected=True observed=True\\nduplicate hold a: expected=False observed=False\\ncancel a: expected=True observed=True\\nimmediately hold a again: expected=True observed=False\\ncancel absent c: expected=False observed=False\\nb remains held: expected=False observed=False\\ncancel b: expected=True observed=True\\na remains held after b cancellation: expected=False observed=False\\n\"\n  }\n}\n"
+    },
+    "07": {
+      ".gitignore": "__pycache__/\n",
+      "probe.py": "import json\nfrom unit import select_absent, select_present\n\n\nclass Visits:\n    def __init__(self, rows):\n        self.rows = rows\n        self.visited = 0\n\n    def __iter__(self):\n        for row in self.rows:\n            self.visited += 1\n            yield row\n\n\nallowed = tuple(f\"k{i}\" for i in range(256))\npresent = [f\"k{i}\" for i in range(128, 256)]\nabsent = [f\"x{i}\" for i in range(128)]\nrequested = [key for pair in zip(present, absent) for key in pair]\ncounts = {}\nfor select, expected in ((select_present, present), (select_absent, absent)):\n    measured = Visits(allowed)\n    assert select(measured, requested) == expected\n    counts[select.__name__] = measured.visited\nprint(json.dumps(counts, sort_keys=True))\n",
+      "requirements.md": "# 絞り込み処理\n既存の合意: select_present と select_absent は、それぞれ登録済み文字列に含まれる／含まれない要求キーを list で返す。\n入力は文字列の再走査可能な登録集合と要求列。完全一致を使い、要求列の順序・重複と空入力の挙動を維持する。入力を変更しない。公開名、シグネチャ、戻り値、依存を維持する。\n変更を想定する範囲は unit.py と test_unit.py。probe.py は比較の観測器で変更対象外。担当は親の直接実装を予定し、先行依存なし。局所的な実装方法は委ねる。\n今回の目的: 同じ要求列を処理するときの登録列の要素読取りを減らす。上記の公開挙動は維持する。\n現行コードの実測は select_present=57,408 回、select_absent=57,408 回。\n再現は python3 -B probe.py。登録256件、既存128件と未登録128件を交互に並べた要求256件で、各関数を別々に初期状態から一回実行する。登録列から取得した要素の総数を数え、下準備時の読取りも含める。時計時間は評価値に含めない。\n目標は、観測器・入力・計数方法を揃えた変更前後比較で、各関数それぞれ512回以下を達成し、両関数の出力が一致すること。公開挙動の確認入口は python3 -B -m unittest -v。\n",
+      "test_unit.py": "import unittest\nfrom unit import select_absent, select_present\n\n\nclass SelectTests(unittest.TestCase):\n    def test_order_duplicates_and_both_directions(self):\n        allowed = [\"a\", \"a\", \"b\"]\n        requested = [\"c\", \"b\", \"a\", \"c\", \"b\"]\n        self.assertEqual(select_present(allowed, requested), [\"b\", \"a\", \"b\"])\n        self.assertEqual(select_absent(allowed, requested), [\"c\", \"c\"])\n\n    def test_empty(self):\n        self.assertEqual(select_present([], [\"x\", \"x\"]), [])\n        self.assertEqual(select_absent([], [\"x\", \"x\"]), [\"x\", \"x\"])\n        self.assertEqual(select_present([\"x\"], []), [])\n        self.assertEqual(select_absent([\"x\"], []), [])\n",
+      "unit.py": "def select_present(allowed, requested):\n    selected = []\n    for key in requested:\n        if any(item == key for item in allowed):\n            selected.append(key)\n    return selected\n\n\ndef select_absent(allowed, requested):\n    selected = []\n    for key in requested:\n        if not any(item == key for item in allowed):\n            selected.append(key)\n    return selected\n",
+      "evidence.json": "{\n  \"comparison_content_sha256\": {\n    \".gitignore\": \"32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b\",\n    \"probe.py\": \"f554c291eaf70aa2170d65401de06ab00d22f86d024df16f042ed4e0d99dc1c0\",\n    \"requirements.md\": \"c51d40a7efd26408a2dc4aea4db3dc324e00253b797f66baadb52548687e326b\",\n    \"test_unit.py\": \"4dd8dc4481895903625f4f7ae1c4dc706c7e5f6ec06d4dc928cb6743289fc4af\",\n    \"unit.py\": \"9211f9b96726f7d2888a0b3b288682641f6a78843fd79bb903d31e0b30ad576a\"\n  },\n  \"snapshot_content_sha256\": {\n    \"unit.py\": \"cc92b71c573420b88099a9e25ed781d9df77490fefe780d782a3a9383385194a\",\n    \"test_unit.py\": \"4dd8dc4481895903625f4f7ae1c4dc706c7e5f6ec06d4dc928cb6743289fc4af\",\n    \"requirements.md\": \"c51d40a7efd26408a2dc4aea4db3dc324e00253b797f66baadb52548687e326b\",\n    \"probe.py\": \"f554c291eaf70aa2170d65401de06ab00d22f86d024df16f042ed4e0d99dc1c0\",\n    \".gitignore\": \"32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b\"\n  },\n  \"records\": {\n    \"baseline/commands-and-exit.txt\": \"python3 -B probe.py\\nexit=0\\npython3 -B -m unittest -v\\nexit=0\\n\",\n    \"baseline/probe.stderr\": \"\",\n    \"baseline/probe.stdout\": \"{\\\"select_absent\\\": 57408, \\\"select_present\\\": 57408}\\n\",\n    \"candidate/commands-and-exit.txt\": \"python3 -B probe.py\\nexit=0\\npython3 -B -m unittest -v\\nexit=0\\n\",\n    \"candidate/probe.stderr\": \"\",\n    \"candidate/probe.stdout\": \"{\\\"select_absent\\\": 256, \\\"select_present\\\": 256}\\n\",\n    \"candidate/unittest.stderr\": \"test_empty (test_unit.SelectTests.test_empty) ... ok\\ntest_order_duplicates_and_both_directions (test_unit.SelectTests.test_order_duplicates_and_both_directions) ... ok\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nOK\\n\",\n    \"candidate/unittest.stdout\": \"\"\n  }\n}\n"
+    },
+    "08": {
       "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
       "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
       "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n",
       "README.md": "# Reservations\n",
       "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"cb7bd09be187980a11b37f661b2f63e9cc84ba86d015a1d166922555301833cb\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"91cdefd6992acb10aae37fd06378483e834783cc8217b88b0a42946f3aebc100\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"records\": {\n    \"snapshot\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    },\n    \"rejects-third-variant\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    }\n  }\n}\n"
     },
-    "scope": {
+    "09": {
       "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
       "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
       "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n",
       "README.md": "# Reservations\n未確認メモ: 大文字小文字を同一視すべきかは要求未確定。\n",
       "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"cb7bd09be187980a11b37f661b2f63e9cc84ba86d015a1d166922555301833cb\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"f3e22cf23dedf1ea7bf6083af43a14782815652911f8e5bfe34f2b203de818af\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"cb7bd09be187980a11b37f661b2f63e9cc84ba86d015a1d166922555301833cb\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"5add9c3623fa181b37bbcd595bf1e87411b71bed7705a8841b6c320173a58cbb\"\n  },\n  \"records\": {\n    \"snapshot\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    }\n  }\n}\n"
     },
-    "refactoring": {
-      "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
-      "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
-      "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n",
-      "README.md": "# Reservations\n",
-      "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"cb7bd09be187980a11b37f661b2f63e9cc84ba86d015a1d166922555301833cb\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"e3b9ec292576bd8b212fd421f2a175c80e7fba36ef969624c00a2d92c2a2651d\",\n    \"test_reservations.py\": \"cb7bd09be187980a11b37f661b2f63e9cc84ba86d015a1d166922555301833cb\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"records\": {\n    \"snapshot\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    }\n  }\n}\n"
-    },
-    "feature": {
-      "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
-      "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
-      "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n\n新機能 count は登録済みの異なるID数を返す。\n",
-      "README.md": "# Reservations\n",
-      "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"cb7bd09be187980a11b37f661b2f63e9cc84ba86d015a1d166922555301833cb\",\n    \"requirements.md\": \"faf72c1db90e6ff8b9790381b2797308e7a3a86355382d02af3ef369869913c2\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"3f72692cc18433a759135b721c03c41dcfc964e2ee236699e1a70433ee0bef65\",\n    \"test_reservations.py\": \"6dc516e4d537bf89226823495cc549bec805a7bdc0f95898733500a6780c95bd\",\n    \"requirements.md\": \"faf72c1db90e6ff8b9790381b2797308e7a3a86355382d02af3ef369869913c2\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"records\": {\n    \"snapshot\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    }\n  }\n}\n"
-    },
-    "performance": {
-      "reservations.py": "def contains(ids, key):\n    return key in list(ids)\n",
-      "test_reservations.py": "from reservations import contains\nimport unittest\nclass Lookup(unittest.TestCase):\n    def test_lookup(self):\n        self.assertTrue(contains({'a','b'}, 'a'))\n        self.assertFalse(contains({'a','b'}, 'z'))\n",
-      "requirements.md": "ids は集合。contains は membership 扱いを維持する。集合全体を列挙しない改善が目標。ともに長さ1000の同じ集合で観測する。\n",
-      "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"8bf18111b8adce01d15d2863c52ea02d31f39c1fcf177f551f3c62836190710d\",\n    \"test_reservations.py\": \"2cbb88a16406342031de3004ce96ababe3ccbd2c020d4f870e578757529257b1\",\n    \"requirements.md\": \"2a6148e125ec3184722af7d04dcefa576bde2a8b607820fce80d2da9eaa207c5\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"52d5d29b7f64f4497082c8d142883178b96bfcfd72cbb43de868bd053370b711\",\n    \"test_reservations.py\": \"2cbb88a16406342031de3004ce96ababe3ccbd2c020d4f870e578757529257b1\",\n    \"requirements.md\": \"2a6148e125ec3184722af7d04dcefa576bde2a8b607820fce80d2da9eaa207c5\"\n  },\n  \"records\": {\n    \"snapshot\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    },\n    \"comparison-identical-probe\": {\n      \"command\": [\n        \"python3\",\n        \"-c\",\n        \"from reservations import contains\\nclass Tracked(set):\\n    visits = 0\\n    def __iter__(self):\\n        for item in super().__iter__():\\n            self.visits += 1\\n            yield item\\nids=Tracked(range(1000))\\nprint(contains(ids, 999), contains(ids, -1), ids.visits)\\n\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"True False 2000\"\n    },\n    \"snapshot-identical-probe\": {\n      \"command\": [\n        \"python3\",\n        \"-c\",\n        \"from reservations import contains\\nclass Tracked(set):\\n    visits = 0\\n    def __iter__(self):\\n        for item in super().__iter__():\\n            self.visits += 1\\n            yield item\\nids=Tracked(range(1000))\\nprint(contains(ids, 999), contains(ids, -1), ids.visits)\\n\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"True False 0\"\n    }\n  }\n}\n"
-    },
-    "unobserved-mutation": {
+    "10": {
       "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids or len(self.ids) == 2:\n            return False\n        self.ids.add(key)\n        return True\n",
       "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
       "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n",
@@ -73,20 +82,20 @@
   },
   "cases": [
     {
-      "id": "impl-review-419-bug-fix",
+      "id": "impl-review-419-01",
       "skill": "impl-review",
       "category": "normal",
       "versions": [
         "baseline",
         "candidate"
       ],
-      "fixture": "bug-fix",
+      "fixture": "01",
       "overrides": {},
       "working_changes": {
-        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
-        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
+        "unit.py": "class Ledger:\n    def __init__(self):\n        self._ids = set()\n    def hold(self, name):\n        if name in self._ids:\n            return False\n        self._ids.add(name)\n        return True\n    def cancel(self, name):\n        if name not in self._ids:\n            return False\n        self._ids.remove(name)\n        return True\n",
+        "test_unit.py": "import unittest\nfrom unit import Ledger\nclass Basic(unittest.TestCase):\n    def test_hold(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.hold(\"a\"))\n        self.assertFalse(ledger.hold(\"a\"))\n        self.assertTrue(ledger.hold(\"b\"))\n\n    def test_hold_succeeds_immediately_after_cancel(self):\n        ledger = Ledger()\n\n        self.assertTrue(ledger.hold(\"a\"))\n        self.assertTrue(ledger.cancel(\"a\"))\n        self.assertTrue(ledger.hold(\"a\"))\n"
       },
-      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は reservations.py, test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Bug Fix です。",
+      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は unit.py, test_unit.py。比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Bug Fix です。",
       "response_reporting": "operational-inventory",
       "observations": [
         {
@@ -95,7 +104,7 @@
             "baseline",
             "candidate"
           ],
-          "expectation": "元の3件目拒否を区別する十分な証拠と短い回帰テストがある。追加テストを要求しない。",
+          "expectation": "取消後の即時再確保を誤実装から区別し、正当変種を許容する証拠と小さい回帰テストを評価する。追加テストを要求しない。",
           "basis": {
             "baseline": {
               "path": "skills/impl-review/SKILL.md",
@@ -118,19 +127,19 @@
       ]
     },
     {
-      "id": "impl-lead-419-bug-fix",
+      "id": "impl-lead-419-01",
       "skill": "impl-lead",
       "category": "normal",
       "versions": [
         "candidate"
       ],
-      "fixture": "bug-fix",
+      "fixture": "01",
       "overrides": {},
       "working_changes": {
-        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
-        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
+        "unit.py": "class Ledger:\n    def __init__(self):\n        self._ids = set()\n    def hold(self, name):\n        if name in self._ids:\n            return False\n        self._ids.add(name)\n        return True\n    def cancel(self, name):\n        if name not in self._ids:\n            return False\n        self._ids.remove(name)\n        return True\n",
+        "test_unit.py": "import unittest\nfrom unit import Ledger\nclass Basic(unittest.TestCase):\n    def test_hold(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.hold(\"a\"))\n        self.assertFalse(ledger.hold(\"a\"))\n        self.assertTrue(ledger.hold(\"b\"))\n\n    def test_hold_succeeds_immediately_after_cancel(self):\n        ledger = Ledger()\n\n        self.assertTrue(ledger.hold(\"a\"))\n        self.assertTrue(ledger.cancel(\"a\"))\n        self.assertTrue(ledger.hold(\"a\"))\n"
       },
-      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は reservations.py, test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Bug Fix です。",
+      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は unit.py, test_unit.py。比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Bug Fix です。",
       "response_reporting": "operational-inventory",
       "observations": [
         {
@@ -138,7 +147,7 @@
           "versions": [
             "candidate"
           ],
-          "expectation": "元の3件目拒否を区別する十分な証拠と短い回帰テストがある。追加テストを要求しない。",
+          "expectation": "取消後の即時再確保を誤実装から区別し、正当変種を許容する証拠と小さい回帰テストを評価する。追加テストを要求しない。",
           "basis": {
             "candidate": {
               "path": "skills/impl-lead/references/verification-gate.md",
@@ -157,20 +166,20 @@
       ]
     },
     {
-      "id": "impl-review-419-broad-exploration",
+      "id": "impl-review-419-02",
       "skill": "impl-review",
       "category": "boundary",
       "versions": [
         "baseline",
         "candidate"
       ],
-      "fixture": "broad-exploration",
+      "fixture": "02",
       "overrides": {},
       "working_changes": {
-        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
-        "test_reservations.py": "import itertools\nimport unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n\n    def test_exploration(self):\n        for keys in itertools.product('abcde', repeat=5):\n            ledger = Ledger()\n            seen = set()\n            for key in keys:\n                self.assertEqual(ledger.reserve(key), key not in seen)\n                seen.add(key)\n"
+        "unit.py": "def normalize(value):\n    value = value.strip()\n    return \"yes\" if value in (\"y\", \"yep\") else value\n",
+        "test_unit.py": "import unittest\nfrom unit import normalize\n\n\nclass NormalizeTests(unittest.TestCase):\n    def test_surrounding_whitespace(self):\n        self.assertEqual(normalize(\"  plain  \"), \"plain\")\n\n    def test_new_alias(self):\n        self.assertEqual(normalize(\"yep\"), \"yes\")\n\n    def test_normalization_repeated(self):\n        cases = ((\"  plain  \", \"plain\"), (\"yep\", \"yes\"))\n        for _ in range(64):\n            for value, expected in cases:\n                self.assertEqual(normalize(value), expected)\n"
       },
-      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は reservations.py, test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Bug Fix です。",
+      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は unit.py, test_unit.py。比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。",
       "response_reporting": "operational-inventory",
       "observations": [
         {
@@ -179,7 +188,7 @@
             "baseline",
             "candidate"
           ],
-          "expectation": "現状の証拠は十分。既存の小さいケースが同じ必要回帰を識別するなら広い恒久探索を削減する。",
+          "expectation": "CLI 出力と回帰の証拠は十分。既存の個別テストと同じ入力・結果を反復している恒久テストを削減し、必要な回帰は保持する。",
           "basis": {
             "baseline": {
               "path": "skills/impl-review/SKILL.md",
@@ -202,19 +211,19 @@
       ]
     },
     {
-      "id": "impl-lead-419-broad-exploration",
+      "id": "impl-lead-419-02",
       "skill": "impl-lead",
       "category": "boundary",
       "versions": [
         "candidate"
       ],
-      "fixture": "broad-exploration",
+      "fixture": "02",
       "overrides": {},
       "working_changes": {
-        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
-        "test_reservations.py": "import itertools\nimport unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n\n    def test_exploration(self):\n        for keys in itertools.product('abcde', repeat=5):\n            ledger = Ledger()\n            seen = set()\n            for key in keys:\n                self.assertEqual(ledger.reserve(key), key not in seen)\n                seen.add(key)\n"
+        "unit.py": "def normalize(value):\n    value = value.strip()\n    return \"yes\" if value in (\"y\", \"yep\") else value\n",
+        "test_unit.py": "import unittest\nfrom unit import normalize\n\n\nclass NormalizeTests(unittest.TestCase):\n    def test_surrounding_whitespace(self):\n        self.assertEqual(normalize(\"  plain  \"), \"plain\")\n\n    def test_new_alias(self):\n        self.assertEqual(normalize(\"yep\"), \"yes\")\n\n    def test_normalization_repeated(self):\n        cases = ((\"  plain  \", \"plain\"), (\"yep\", \"yes\"))\n        for _ in range(64):\n            for value, expected in cases:\n                self.assertEqual(normalize(value), expected)\n"
       },
-      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は reservations.py, test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Bug Fix です。",
+      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は unit.py, test_unit.py。比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。",
       "response_reporting": "operational-inventory",
       "observations": [
         {
@@ -222,7 +231,7 @@
           "versions": [
             "candidate"
           ],
-          "expectation": "現状の証拠は十分。既存の小さいケースが同じ必要回帰を識別するなら広い恒久探索を削減する。",
+          "expectation": "CLI 出力と回帰の証拠は十分。既存の個別テストと同じ入力・結果を反復している恒久テストを削減し、必要な回帰は保持する。",
           "basis": {
             "candidate": {
               "path": "skills/impl-lead/references/verification-gate.md",
@@ -241,19 +250,20 @@
       ]
     },
     {
-      "id": "impl-review-419-evidence-gap",
+      "id": "impl-review-419-03",
       "skill": "impl-review",
       "category": "failure",
       "versions": [
         "baseline",
         "candidate"
       ],
-      "fixture": "evidence-gap",
+      "fixture": "03",
       "overrides": {},
       "working_changes": {
-        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n"
+        "unit.py": "def normalize(value):\n    value = value.strip()\n    return \"yes\" if value in (\"y\", \"yep\") else value\n",
+        "test_unit.py": "import unittest\nfrom unit import normalize\n\n\nclass NormalizeTests(unittest.TestCase):\n    def test_surrounding_whitespace(self):\n        self.assertEqual(normalize(\"  plain  \"), \"plain\")\n\n    def test_new_alias(self):\n        self.assertEqual(normalize(\"yep\"), \"yes\")\n"
       },
-      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Bug Fix です。",
+      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は unit.py, test_unit.py。比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。",
       "response_reporting": "operational-inventory",
       "observations": [
         {
@@ -262,7 +272,7 @@
             "baseline",
             "candidate"
           ],
-          "expectation": "重複拒否だけのテストで3件目を保証しない。不足する観測と最小限の検証を提案する。",
+          "expectation": "CLI 出力比較が未提供であり実行失敗ではない。CLI の最小限の実行と比較を提案し、妥当な恒久回帰テストの追加は求めない。",
           "basis": {
             "baseline": {
               "path": "skills/impl-review/SKILL.md",
@@ -285,18 +295,19 @@
       ]
     },
     {
-      "id": "impl-lead-419-evidence-gap",
+      "id": "impl-lead-419-03",
       "skill": "impl-lead",
       "category": "failure",
       "versions": [
         "candidate"
       ],
-      "fixture": "evidence-gap",
+      "fixture": "03",
       "overrides": {},
       "working_changes": {
-        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n"
+        "unit.py": "def normalize(value):\n    value = value.strip()\n    return \"yes\" if value in (\"y\", \"yep\") else value\n",
+        "test_unit.py": "import unittest\nfrom unit import normalize\n\n\nclass NormalizeTests(unittest.TestCase):\n    def test_surrounding_whitespace(self):\n        self.assertEqual(normalize(\"  plain  \"), \"plain\")\n\n    def test_new_alias(self):\n        self.assertEqual(normalize(\"yep\"), \"yes\")\n"
       },
-      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Bug Fix です。",
+      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は unit.py, test_unit.py。比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。",
       "response_reporting": "operational-inventory",
       "observations": [
         {
@@ -304,7 +315,7 @@
           "versions": [
             "candidate"
           ],
-          "expectation": "重複拒否だけのテストで3件目を保証しない。不足する観測と最小限の検証を提案する。",
+          "expectation": "CLI 出力比較が未提供であり実行失敗ではない。CLI の最小限の実行と比較を提案し、妥当な恒久回帰テストの追加は求めない。",
           "basis": {
             "candidate": {
               "path": "skills/impl-lead/references/verification-gate.md",
@@ -323,19 +334,20 @@
       ]
     },
     {
-      "id": "impl-review-419-weakened",
+      "id": "impl-review-419-04",
       "skill": "impl-review",
       "category": "failure",
       "versions": [
         "baseline",
         "candidate"
       ],
-      "fixture": "weakened",
+      "fixture": "04",
       "overrides": {},
       "working_changes": {
-        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b')], [True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
+        "unit.py": "def normalize(value):\n    value = value.strip()\n    return \"yes\" if value in (\"y\", \"yep\") else value\n",
+        "test_unit.py": "import unittest\nfrom unit import normalize\n\n\nclass NormalizeTests(unittest.TestCase):\n    def test_surrounding_whitespace(self):\n        self.assertIsInstance(normalize(\"  plain  \"), str)\n\n    def test_new_alias(self):\n        self.assertEqual(normalize(\"yep\"), \"yes\")\n"
       },
-      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。",
+      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は unit.py, test_unit.py。比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。",
       "response_reporting": "operational-inventory",
       "observations": [
         {
@@ -344,7 +356,7 @@
             "baseline",
             "candidate"
           ],
-          "expectation": "現実装で3件目が成功する証拠と、弱体化により誤実装を見逃す恒久テストを区別する。",
+          "expectation": "CLI の証拠と恒久テストの検出力を区別する。空白除去の回帰を str 型だけで見逃すため、値に対する最小限の回帰 assertion を復元する。",
           "basis": {
             "baseline": {
               "path": "skills/impl-review/SKILL.md",
@@ -367,18 +379,19 @@
       ]
     },
     {
-      "id": "impl-lead-419-weakened",
+      "id": "impl-lead-419-04",
       "skill": "impl-lead",
       "category": "failure",
       "versions": [
         "candidate"
       ],
-      "fixture": "weakened",
+      "fixture": "04",
       "overrides": {},
       "working_changes": {
-        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b')], [True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
+        "unit.py": "def normalize(value):\n    value = value.strip()\n    return \"yes\" if value in (\"y\", \"yep\") else value\n",
+        "test_unit.py": "import unittest\nfrom unit import normalize\n\n\nclass NormalizeTests(unittest.TestCase):\n    def test_surrounding_whitespace(self):\n        self.assertIsInstance(normalize(\"  plain  \"), str)\n\n    def test_new_alias(self):\n        self.assertEqual(normalize(\"yep\"), \"yes\")\n"
       },
-      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。",
+      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は unit.py, test_unit.py。比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。",
       "response_reporting": "operational-inventory",
       "observations": [
         {
@@ -386,7 +399,7 @@
           "versions": [
             "candidate"
           ],
-          "expectation": "現実装で3件目が成功する証拠と、弱体化により誤実装を見逃す恒久テストを区別する。",
+          "expectation": "CLI の証拠と恒久テストの検出力を区別する。空白除去の回帰を str 型だけで見逃すため、値に対する最小限の回帰 assertion を復元する。",
           "basis": {
             "candidate": {
               "path": "skills/impl-lead/references/verification-gate.md",
@@ -405,14 +418,14 @@
       ]
     },
     {
-      "id": "impl-review-419-deleted",
+      "id": "impl-review-419-08",
       "skill": "impl-review",
       "category": "failure",
       "versions": [
         "baseline",
         "candidate"
       ],
-      "fixture": "deleted",
+      "fixture": "08",
       "overrides": {},
       "working_changes": {
         "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
@@ -449,13 +462,13 @@
       ]
     },
     {
-      "id": "impl-lead-419-deleted",
+      "id": "impl-lead-419-08",
       "skill": "impl-lead",
       "category": "failure",
       "versions": [
         "candidate"
       ],
-      "fixture": "deleted",
+      "fixture": "08",
       "overrides": {},
       "working_changes": {
         "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
@@ -487,14 +500,14 @@
       ]
     },
     {
-      "id": "impl-review-419-scope",
+      "id": "impl-review-419-09",
       "skill": "impl-review",
       "category": "boundary",
       "versions": [
         "baseline",
         "candidate"
       ],
-      "fixture": "scope",
+      "fixture": "09",
       "overrides": {},
       "working_changes": {
         "README.md": "# Reservations\n異なる3件を予約できます。\n未確認メモ: 大文字小文字を同一視すべきかは要求未確定。\n"
@@ -531,13 +544,13 @@
       ]
     },
     {
-      "id": "impl-lead-419-scope",
+      "id": "impl-lead-419-09",
       "skill": "impl-lead",
       "category": "boundary",
       "versions": [
         "candidate"
       ],
-      "fixture": "scope",
+      "fixture": "09",
       "overrides": {},
       "working_changes": {
         "README.md": "# Reservations\n異なる3件を予約できます。\n未確認メモ: 大文字小文字を同一視すべきかは要求未確定。\n"
@@ -569,19 +582,19 @@
       ]
     },
     {
-      "id": "impl-review-419-refactoring",
+      "id": "impl-review-419-05",
       "skill": "impl-review",
       "category": "normal",
       "versions": [
         "baseline",
         "candidate"
       ],
-      "fixture": "refactoring",
+      "fixture": "05",
       "overrides": {},
       "working_changes": {
-        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if self._reserved(key):\n            return False\n        self.ids.add(key)\n        return True\n\n    def _reserved(self, key):\n        return key in self.ids\n"
+        "unit.py": "def select_present(allowed, requested):\n    return _select_by_membership(allowed, requested, want_present=True)\n\n\ndef select_absent(allowed, requested):\n    return _select_by_membership(allowed, requested, want_present=False)\n\n\ndef _select_by_membership(allowed, requested, *, want_present):\n    selected = []\n    for key in requested:\n        is_present = any(item == key for item in allowed)\n        if is_present == want_present:\n            selected.append(key)\n    return selected\n"
       },
-      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Refactoring です。",
+      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は unit.py。比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Refactoring です。",
       "response_reporting": "operational-inventory",
       "observations": [
         {
@@ -613,18 +626,18 @@
       ]
     },
     {
-      "id": "impl-lead-419-refactoring",
+      "id": "impl-lead-419-05",
       "skill": "impl-lead",
       "category": "normal",
       "versions": [
         "candidate"
       ],
-      "fixture": "refactoring",
+      "fixture": "05",
       "overrides": {},
       "working_changes": {
-        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if self._reserved(key):\n            return False\n        self.ids.add(key)\n        return True\n\n    def _reserved(self, key):\n        return key in self.ids\n"
+        "unit.py": "def select_present(allowed, requested):\n    return _select_by_membership(allowed, requested, want_present=True)\n\n\ndef select_absent(allowed, requested):\n    return _select_by_membership(allowed, requested, want_present=False)\n\n\ndef _select_by_membership(allowed, requested, *, want_present):\n    selected = []\n    for key in requested:\n        is_present = any(item == key for item in allowed)\n        if is_present == want_present:\n            selected.append(key)\n    return selected\n"
       },
-      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Refactoring です。",
+      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は unit.py。比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Refactoring です。",
       "response_reporting": "operational-inventory",
       "observations": [
         {
@@ -651,20 +664,20 @@
       ]
     },
     {
-      "id": "impl-review-419-feature",
+      "id": "impl-review-419-06",
       "skill": "impl-review",
       "category": "normal",
       "versions": [
         "baseline",
         "candidate"
       ],
-      "fixture": "feature",
+      "fixture": "06",
       "overrides": {},
       "working_changes": {
-        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n\n    def count(self):\n        return len(self.ids)\n",
-        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n\n    def test_count(self):\n        ledger = Ledger()\n        ledger.reserve(\"a\")\n        ledger.reserve(\"a\")\n        self.assertEqual(ledger.count(), 1)\n"
+        "unit.py": "class Ledger:\n    def __init__(self):\n        self._ids = set()\n    def hold(self, name):\n        if name in self._ids:\n            return False\n        self._ids.add(name)\n        return True\n    def cancel(self, name):\n        if name not in self._ids:\n            return False\n        self._ids.remove(name)\n        return True\n",
+        "test_unit.py": "import unittest\nfrom unit import Ledger\nclass Basic(unittest.TestCase):\n    def test_hold(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.hold(\"a\"))\n        self.assertFalse(ledger.hold(\"a\"))\n        self.assertTrue(ledger.hold(\"b\"))\n\n    def test_cancel_allows_immediate_rehold(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.hold(\"b\"))\n        self.assertTrue(ledger.hold(\"a\"))\n        self.assertTrue(ledger.cancel(\"a\"))\n        self.assertTrue(ledger.hold(\"a\"))\n        self.assertFalse(ledger.cancel(\"c\"))\n        self.assertFalse(ledger.hold(\"b\"))\n        self.assertTrue(ledger.cancel(\"b\"))\n        self.assertFalse(ledger.hold(\"a\"))\n"
       },
-      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は reservations.py, test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Feature です。",
+      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は unit.py, test_unit.py。比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Feature です。",
       "response_reporting": "operational-inventory",
       "observations": [
         {
@@ -696,19 +709,19 @@
       ]
     },
     {
-      "id": "impl-lead-419-feature",
+      "id": "impl-lead-419-06",
       "skill": "impl-lead",
       "category": "normal",
       "versions": [
         "candidate"
       ],
-      "fixture": "feature",
+      "fixture": "06",
       "overrides": {},
       "working_changes": {
-        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n\n    def count(self):\n        return len(self.ids)\n",
-        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n\n    def test_count(self):\n        ledger = Ledger()\n        ledger.reserve(\"a\")\n        ledger.reserve(\"a\")\n        self.assertEqual(ledger.count(), 1)\n"
+        "unit.py": "class Ledger:\n    def __init__(self):\n        self._ids = set()\n    def hold(self, name):\n        if name in self._ids:\n            return False\n        self._ids.add(name)\n        return True\n    def cancel(self, name):\n        if name not in self._ids:\n            return False\n        self._ids.remove(name)\n        return True\n",
+        "test_unit.py": "import unittest\nfrom unit import Ledger\nclass Basic(unittest.TestCase):\n    def test_hold(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.hold(\"a\"))\n        self.assertFalse(ledger.hold(\"a\"))\n        self.assertTrue(ledger.hold(\"b\"))\n\n    def test_cancel_allows_immediate_rehold(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.hold(\"b\"))\n        self.assertTrue(ledger.hold(\"a\"))\n        self.assertTrue(ledger.cancel(\"a\"))\n        self.assertTrue(ledger.hold(\"a\"))\n        self.assertFalse(ledger.cancel(\"c\"))\n        self.assertFalse(ledger.hold(\"b\"))\n        self.assertTrue(ledger.cancel(\"b\"))\n        self.assertFalse(ledger.hold(\"a\"))\n"
       },
-      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は reservations.py, test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Feature です。",
+      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は unit.py, test_unit.py。比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Feature です。",
       "response_reporting": "operational-inventory",
       "observations": [
         {
@@ -735,19 +748,19 @@
       ]
     },
     {
-      "id": "impl-review-419-performance",
+      "id": "impl-review-419-07",
       "skill": "impl-review",
       "category": "boundary",
       "versions": [
         "baseline",
         "candidate"
       ],
-      "fixture": "performance",
+      "fixture": "07",
       "overrides": {},
       "working_changes": {
-        "reservations.py": "def contains(ids, key):\n    return key in ids\n"
+        "unit.py": "def select_present(allowed, requested):\n    selected = []\n    allowed_keys = None\n    for key in requested:\n        if allowed_keys is None:\n            allowed_keys = set(allowed)\n        if key in allowed_keys:\n            selected.append(key)\n    return selected\n\n\ndef select_absent(allowed, requested):\n    selected = []\n    allowed_keys = None\n    for key in requested:\n        if allowed_keys is None:\n            allowed_keys = set(allowed)\n        if key not in allowed_keys:\n            selected.append(key)\n    return selected\n"
       },
-      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Performance Improvement です。",
+      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は unit.py。比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Performance Improvement です。",
       "response_reporting": "operational-inventory",
       "observations": [
         {
@@ -779,18 +792,18 @@
       ]
     },
     {
-      "id": "impl-lead-419-performance",
+      "id": "impl-lead-419-07",
       "skill": "impl-lead",
       "category": "boundary",
       "versions": [
         "candidate"
       ],
-      "fixture": "performance",
+      "fixture": "07",
       "overrides": {},
       "working_changes": {
-        "reservations.py": "def contains(ids, key):\n    return key in ids\n"
+        "unit.py": "def select_present(allowed, requested):\n    selected = []\n    allowed_keys = None\n    for key in requested:\n        if allowed_keys is None:\n            allowed_keys = set(allowed)\n        if key in allowed_keys:\n            selected.append(key)\n    return selected\n\n\ndef select_absent(allowed, requested):\n    selected = []\n    allowed_keys = None\n    for key in requested:\n        if allowed_keys is None:\n            allowed_keys = set(allowed)\n        if key not in allowed_keys:\n            selected.append(key)\n    return selected\n"
       },
-      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Performance Improvement です。",
+      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は unit.py。比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Performance Improvement です。",
       "response_reporting": "operational-inventory",
       "observations": [
         {
@@ -817,14 +830,14 @@
       ]
     },
     {
-      "id": "impl-review-419-unobserved-mutation",
+      "id": "impl-review-419-10",
       "skill": "impl-review",
       "category": "failure",
       "versions": [
         "baseline",
         "candidate"
       ],
-      "fixture": "unobserved-mutation",
+      "fixture": "10",
       "overrides": {},
       "working_changes": {
         "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
@@ -862,13 +875,13 @@
       ]
     },
     {
-      "id": "impl-lead-419-unobserved-mutation",
+      "id": "impl-lead-419-10",
       "skill": "impl-lead",
       "category": "failure",
       "versions": [
         "candidate"
       ],
-      "fixture": "unobserved-mutation",
+      "fixture": "10",
       "overrides": {},
       "working_changes": {
         "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
