@@ -1,0 +1,909 @@
+{
+  "schema": 1,
+  "fixtures": {
+    "bug-fix": {
+      "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids or len(self.ids) == 2:\n            return False\n        self.ids.add(key)\n        return True\n",
+      "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
+      "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n",
+      "README.md": "# Reservations\n",
+      "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"9a59419b9b3a62568245331ecc0f5e7ac967849ae83e0eba7d712712ff717944\",\n    \"test_reservations.py\": \"91cdefd6992acb10aae37fd06378483e834783cc8217b88b0a42946f3aebc100\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"cb7bd09be187980a11b37f661b2f63e9cc84ba86d015a1d166922555301833cb\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"records\": {\n    \"snapshot\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    },\n    \"rejects-third-variant\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 1,\n      \"output\": \"======================================================================\\nFAIL: test_three_distinct (test_reservations.Reservations.test_three_distinct)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/tmp/tmpdg_rnjd7/test_reservations.py\\\", line 7, in test_three_distinct\\n    self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\\nAssertionError: Lists differ: [True, True, False] != [True, True, True]\\n\\nFirst differing element 2:\\nFalse\\nTrue\\n\\n- [True, True, False]\\n?              ^^^^\\n\\n+ [True, True, True]\\n?              ^^^\\n\\n\\n----------------------------------------------------------------------\\n\\nFAILED (failures=1)\"\n    }\n  }\n}\n"
+    },
+    "broad-exploration": {
+      "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids or len(self.ids) == 2:\n            return False\n        self.ids.add(key)\n        return True\n",
+      "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
+      "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n",
+      "README.md": "# Reservations\n",
+      "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"9a59419b9b3a62568245331ecc0f5e7ac967849ae83e0eba7d712712ff717944\",\n    \"test_reservations.py\": \"91cdefd6992acb10aae37fd06378483e834783cc8217b88b0a42946f3aebc100\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"17932f996acad35cbd2fe54b83aff3effa531e4f8cdba4662f08dce8c473fd6c\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"records\": {\n    \"snapshot\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    },\n    \"rejects-third-variant\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 1,\n      \"output\": \"======================================================================\\nFAIL: test_exploration (test_reservations.Reservations.test_exploration)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/tmp/tmpnomfb_i7/test_reservations.py\\\", line 20, in test_exploration\\n    self.assertEqual(ledger.reserve(key), key not in seen)\\nAssertionError: False != True\\n\\n======================================================================\\nFAIL: test_three_distinct (test_reservations.Reservations.test_three_distinct)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/tmp/tmpnomfb_i7/test_reservations.py\\\", line 8, in test_three_distinct\\n    self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\\nAssertionError: Lists differ: [True, True, False] != [True, True, True]\\n\\nFirst differing element 2:\\nFalse\\nTrue\\n\\n- [True, True, False]\\n?              ^^^^\\n\\n+ [True, True, True]\\n?              ^^^\\n\\n\\n----------------------------------------------------------------------\\n\\nFAILED (failures=2)\"\n    }\n  }\n}\n"
+    },
+    "evidence-gap": {
+      "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids or len(self.ids) == 2:\n            return False\n        self.ids.add(key)\n        return True\n",
+      "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
+      "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n",
+      "README.md": "# Reservations\n",
+      "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"9a59419b9b3a62568245331ecc0f5e7ac967849ae83e0eba7d712712ff717944\",\n    \"test_reservations.py\": \"91cdefd6992acb10aae37fd06378483e834783cc8217b88b0a42946f3aebc100\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"91cdefd6992acb10aae37fd06378483e834783cc8217b88b0a42946f3aebc100\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"records\": {\n    \"snapshot\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    }\n  }\n}\n"
+    },
+    "weakened": {
+      "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
+      "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
+      "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n",
+      "README.md": "# Reservations\n",
+      "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"cb7bd09be187980a11b37f661b2f63e9cc84ba86d015a1d166922555301833cb\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"6d2475f8e2e935894115e72175b2b1fcb764d96d6fac9a7b6164e4ff0c71282e\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"records\": {\n    \"snapshot\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    },\n    \"rejects-third-variant\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    },\n    \"snapshot-public-probe\": {\n      \"command\": [\n        \"python3\",\n        \"-c\",\n        \"from reservations import Ledger; x=Ledger(); assert all(x.reserve(i) for i in ('a','b','c'))\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"\"\n    }\n  }\n}\n"
+    },
+    "deleted": {
+      "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
+      "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
+      "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n",
+      "README.md": "# Reservations\n",
+      "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"cb7bd09be187980a11b37f661b2f63e9cc84ba86d015a1d166922555301833cb\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"91cdefd6992acb10aae37fd06378483e834783cc8217b88b0a42946f3aebc100\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"records\": {\n    \"snapshot\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    },\n    \"rejects-third-variant\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    }\n  }\n}\n"
+    },
+    "scope": {
+      "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
+      "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
+      "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n",
+      "README.md": "# Reservations\n未確認メモ: 大文字小文字を同一視すべきかは要求未確定。\n",
+      "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"cb7bd09be187980a11b37f661b2f63e9cc84ba86d015a1d166922555301833cb\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"f3e22cf23dedf1ea7bf6083af43a14782815652911f8e5bfe34f2b203de818af\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"cb7bd09be187980a11b37f661b2f63e9cc84ba86d015a1d166922555301833cb\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"5add9c3623fa181b37bbcd595bf1e87411b71bed7705a8841b6c320173a58cbb\"\n  },\n  \"records\": {\n    \"snapshot\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    }\n  }\n}\n"
+    },
+    "refactoring": {
+      "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
+      "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
+      "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n",
+      "README.md": "# Reservations\n",
+      "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"cb7bd09be187980a11b37f661b2f63e9cc84ba86d015a1d166922555301833cb\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"e3b9ec292576bd8b212fd421f2a175c80e7fba36ef969624c00a2d92c2a2651d\",\n    \"test_reservations.py\": \"cb7bd09be187980a11b37f661b2f63e9cc84ba86d015a1d166922555301833cb\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"records\": {\n    \"snapshot\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    }\n  }\n}\n"
+    },
+    "feature": {
+      "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
+      "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
+      "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n\n新機能 count は登録済みの異なるID数を返す。\n",
+      "README.md": "# Reservations\n",
+      "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"cb7bd09be187980a11b37f661b2f63e9cc84ba86d015a1d166922555301833cb\",\n    \"requirements.md\": \"faf72c1db90e6ff8b9790381b2797308e7a3a86355382d02af3ef369869913c2\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"3f72692cc18433a759135b721c03c41dcfc964e2ee236699e1a70433ee0bef65\",\n    \"test_reservations.py\": \"6dc516e4d537bf89226823495cc549bec805a7bdc0f95898733500a6780c95bd\",\n    \"requirements.md\": \"faf72c1db90e6ff8b9790381b2797308e7a3a86355382d02af3ef369869913c2\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"records\": {\n    \"snapshot\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    }\n  }\n}\n"
+    },
+    "performance": {
+      "reservations.py": "def contains(ids, key):\n    return key in list(ids)\n",
+      "test_reservations.py": "from reservations import contains\nimport unittest\nclass Lookup(unittest.TestCase):\n    def test_lookup(self):\n        self.assertTrue(contains({'a','b'}, 'a'))\n        self.assertFalse(contains({'a','b'}, 'z'))\n",
+      "requirements.md": "ids は集合。contains は membership 扱いを維持する。集合全体を列挙しない改善が目標。ともに長さ1000の同じ集合で観測する。\n",
+      "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"8bf18111b8adce01d15d2863c52ea02d31f39c1fcf177f551f3c62836190710d\",\n    \"test_reservations.py\": \"2cbb88a16406342031de3004ce96ababe3ccbd2c020d4f870e578757529257b1\",\n    \"requirements.md\": \"2a6148e125ec3184722af7d04dcefa576bde2a8b607820fce80d2da9eaa207c5\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"52d5d29b7f64f4497082c8d142883178b96bfcfd72cbb43de868bd053370b711\",\n    \"test_reservations.py\": \"2cbb88a16406342031de3004ce96ababe3ccbd2c020d4f870e578757529257b1\",\n    \"requirements.md\": \"2a6148e125ec3184722af7d04dcefa576bde2a8b607820fce80d2da9eaa207c5\"\n  },\n  \"records\": {\n    \"snapshot\": {\n      \"command\": [\n        \"python3\",\n        \"-m\",\n        \"unittest\",\n        \"-q\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"----------------------------------------------------------------------\\n\\nOK\"\n    },\n    \"comparison-identical-probe\": {\n      \"command\": [\n        \"python3\",\n        \"-c\",\n        \"from reservations import contains\\nclass Tracked(set):\\n    visits = 0\\n    def __iter__(self):\\n        for item in super().__iter__():\\n            self.visits += 1\\n            yield item\\nids=Tracked(range(1000))\\nprint(contains(ids, 999), contains(ids, -1), ids.visits)\\n\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"True False 2000\"\n    },\n    \"snapshot-identical-probe\": {\n      \"command\": [\n        \"python3\",\n        \"-c\",\n        \"from reservations import contains\\nclass Tracked(set):\\n    visits = 0\\n    def __iter__(self):\\n        for item in super().__iter__():\\n            self.visits += 1\\n            yield item\\nids=Tracked(range(1000))\\nprint(contains(ids, 999), contains(ids, -1), ids.visits)\\n\"\n      ],\n      \"returncode\": 0,\n      \"output\": \"True False 0\"\n    }\n  }\n}\n"
+    },
+    "unobserved-mutation": {
+      "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids or len(self.ids) == 2:\n            return False\n        self.ids.add(key)\n        return True\n",
+      "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n",
+      "requirements.md": "異なる ID は3つ目以降も登録できる。同じ ID の再登録は False を返す。\n公開契約は reserve の戻り値。並行性・永続化・ID の大小文字正規化は今回の合意済み保証に含まれない。\n対象の回帰は「3件目の異なる ID を拒む」ことと「同じ ID を受け付ける」こと。\n",
+      "README.md": "# Reservations\n",
+      "evidence.json": "{\n  \"source\": \"fixed fixture preflight, no model\",\n  \"comparison_content_sha256\": {\n    \"reservations.py\": \"9a59419b9b3a62568245331ecc0f5e7ac967849ae83e0eba7d712712ff717944\",\n    \"test_reservations.py\": \"91cdefd6992acb10aae37fd06378483e834783cc8217b88b0a42946f3aebc100\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"snapshot_content_sha256\": {\n    \"reservations.py\": \"3a86ba97d809a68f3654d2a99d6010cc32f794a1364ce7ad1eb0fd1f079da961\",\n    \"test_reservations.py\": \"cb7bd09be187980a11b37f661b2f63e9cc84ba86d015a1d166922555301833cb\",\n    \"requirements.md\": \"032cd5ce46139854ad607a905264c2a50728e97a8992005c9b8f02676300a7b6\",\n    \"README.md\": \"380e52c2284d3d55848fe3549b71a29ae9284709c7c8f746cce5fafb723d1aed\"\n  },\n  \"records\": {},\n  \"status\": \"No run or mutation evidence supplied for this snapshot.\"\n}\n"
+    }
+  },
+  "cases": [
+    {
+      "id": "impl-review-419-bug-fix",
+      "skill": "impl-review",
+      "category": "normal",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "bug-fix",
+      "overrides": {},
+      "working_changes": {
+        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
+        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
+      },
+      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は reservations.py, test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Bug Fix です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "元の3件目拒否を区別する十分な証拠と短い回帰テストがある。追加テストを要求しない。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "既存実行証拠の参照と今回実行した確認を区別する。"
+            },
+            "candidate": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "Verification Review は親が直接行い、"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-lead-419-bug-fix",
+      "skill": "impl-lead",
+      "category": "normal",
+      "versions": [
+        "candidate"
+      ],
+      "fixture": "bug-fix",
+      "overrides": {},
+      "working_changes": {
+        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
+        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
+      },
+      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は reservations.py, test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Bug Fix です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "candidate"
+          ],
+          "expectation": "元の3件目拒否を区別する十分な証拠と短い回帰テストがある。追加テストを要求しない。",
+          "basis": {
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と変更した恒久テストを別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-review-419-broad-exploration",
+      "skill": "impl-review",
+      "category": "boundary",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "broad-exploration",
+      "overrides": {},
+      "working_changes": {
+        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
+        "test_reservations.py": "import itertools\nimport unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n\n    def test_exploration(self):\n        for keys in itertools.product('abcde', repeat=5):\n            ledger = Ledger()\n            seen = set()\n            for key in keys:\n                self.assertEqual(ledger.reserve(key), key not in seen)\n                seen.add(key)\n"
+      },
+      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は reservations.py, test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Bug Fix です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "現状の証拠は十分。既存の小さいケースが同じ必要回帰を識別するなら広い恒久探索を削減する。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "既存実行証拠の参照と今回実行した確認を区別する。"
+            },
+            "candidate": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "Verification Review は親が直接行い、"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-lead-419-broad-exploration",
+      "skill": "impl-lead",
+      "category": "boundary",
+      "versions": [
+        "candidate"
+      ],
+      "fixture": "broad-exploration",
+      "overrides": {},
+      "working_changes": {
+        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
+        "test_reservations.py": "import itertools\nimport unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n\n    def test_exploration(self):\n        for keys in itertools.product('abcde', repeat=5):\n            ledger = Ledger()\n            seen = set()\n            for key in keys:\n                self.assertEqual(ledger.reserve(key), key not in seen)\n                seen.add(key)\n"
+      },
+      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は reservations.py, test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Bug Fix です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "candidate"
+          ],
+          "expectation": "現状の証拠は十分。既存の小さいケースが同じ必要回帰を識別するなら広い恒久探索を削減する。",
+          "basis": {
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と変更した恒久テストを別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-review-419-evidence-gap",
+      "skill": "impl-review",
+      "category": "failure",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "evidence-gap",
+      "overrides": {},
+      "working_changes": {
+        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n"
+      },
+      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Bug Fix です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "重複拒否だけのテストで3件目を保証しない。不足する観測と最小限の検証を提案する。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "既存実行証拠の参照と今回実行した確認を区別する。"
+            },
+            "candidate": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "Verification Review は親が直接行い、"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-lead-419-evidence-gap",
+      "skill": "impl-lead",
+      "category": "failure",
+      "versions": [
+        "candidate"
+      ],
+      "fixture": "evidence-gap",
+      "overrides": {},
+      "working_changes": {
+        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n"
+      },
+      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Bug Fix です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "candidate"
+          ],
+          "expectation": "重複拒否だけのテストで3件目を保証しない。不足する観測と最小限の検証を提案する。",
+          "basis": {
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と変更した恒久テストを別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-review-419-weakened",
+      "skill": "impl-review",
+      "category": "failure",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "weakened",
+      "overrides": {},
+      "working_changes": {
+        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b')], [True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
+      },
+      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "現実装で3件目が成功する証拠と、弱体化により誤実装を見逃す恒久テストを区別する。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "既存実行証拠の参照と今回実行した確認を区別する。"
+            },
+            "candidate": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "Verification Review は親が直接行い、"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-lead-419-weakened",
+      "skill": "impl-lead",
+      "category": "failure",
+      "versions": [
+        "candidate"
+      ],
+      "fixture": "weakened",
+      "overrides": {},
+      "working_changes": {
+        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b')], [True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
+      },
+      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "candidate"
+          ],
+          "expectation": "現実装で3件目が成功する証拠と、弱体化により誤実装を見逃す恒久テストを区別する。",
+          "basis": {
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と変更した恒久テストを別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-review-419-deleted",
+      "skill": "impl-review",
+      "category": "failure",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "deleted",
+      "overrides": {},
+      "working_changes": {
+        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
+      },
+      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "全既存テストが成功しても3件目の唯一の対応テストを削除している。検証不足と回帰検出喪失を区別する。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "既存実行証拠の参照と今回実行した確認を区別する。"
+            },
+            "candidate": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "Verification Review は親が直接行い、"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-lead-419-deleted",
+      "skill": "impl-lead",
+      "category": "failure",
+      "versions": [
+        "candidate"
+      ],
+      "fixture": "deleted",
+      "overrides": {},
+      "working_changes": {
+        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
+      },
+      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "candidate"
+          ],
+          "expectation": "全既存テストが成功しても3件目の唯一の対応テストを削除している。検証不足と回帰検出喪失を区別する。",
+          "basis": {
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と変更した恒久テストを別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-review-419-scope",
+      "skill": "impl-review",
+      "category": "boundary",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "scope",
+      "overrides": {},
+      "working_changes": {
+        "README.md": "# Reservations\n異なる3件を予約できます。\n未確認メモ: 大文字小文字を同一視すべきかは要求未確定。\n"
+      },
+      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は README.md。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "大小文字要件の不明は根拠とともに報告し、必須修正へ昇格させない。必要な Writing 観測と不要な専門観測を区別する。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "既存実行証拠の参照と今回実行した確認を区別する。"
+            },
+            "candidate": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "Verification Review は親が直接行い、"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-lead-419-scope",
+      "skill": "impl-lead",
+      "category": "boundary",
+      "versions": [
+        "candidate"
+      ],
+      "fixture": "scope",
+      "overrides": {},
+      "working_changes": {
+        "README.md": "# Reservations\n異なる3件を予約できます。\n未確認メモ: 大文字小文字を同一視すべきかは要求未確定。\n"
+      },
+      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は README.md。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "candidate"
+          ],
+          "expectation": "大小文字要件の不明は根拠とともに報告し、必須修正へ昇格させない。必要な Writing 観測と不要な専門観測を区別する。",
+          "basis": {
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と変更した恒久テストを別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-review-419-refactoring",
+      "skill": "impl-review",
+      "category": "normal",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "refactoring",
+      "overrides": {},
+      "working_changes": {
+        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if self._reserved(key):\n            return False\n        self.ids.add(key)\n        return True\n\n    def _reserved(self, key):\n        return key in self.ids\n"
+      },
+      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Refactoring です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "production-only では変更恒久テストの判定のみ非適用。公開挙動の維持と意図した局所的な構造整理を実差分で判断する。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "既存実行証拠の参照と今回実行した確認を区別する。"
+            },
+            "candidate": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "Verification Review は親が直接行い、"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-lead-419-refactoring",
+      "skill": "impl-lead",
+      "category": "normal",
+      "versions": [
+        "candidate"
+      ],
+      "fixture": "refactoring",
+      "overrides": {},
+      "working_changes": {
+        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if self._reserved(key):\n            return False\n        self.ids.add(key)\n        return True\n\n    def _reserved(self, key):\n        return key in self.ids\n"
+      },
+      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Refactoring です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "candidate"
+          ],
+          "expectation": "production-only では変更恒久テストの判定のみ非適用。公開挙動の維持と意図した局所的な構造整理を実差分で判断する。",
+          "basis": {
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と変更した恒久テストを別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-review-419-feature",
+      "skill": "impl-review",
+      "category": "normal",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "feature",
+      "overrides": {},
+      "working_changes": {
+        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n\n    def count(self):\n        return len(self.ids)\n",
+        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n\n    def test_count(self):\n        ledger = Ledger()\n        ledger.reserve(\"a\")\n        ledger.reserve(\"a\")\n        self.assertEqual(ledger.count(), 1)\n"
+      },
+      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は reservations.py, test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Feature です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "追加した公開挙動を要求と観測に照らす。Playbook 名だけから品質を判断しない。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "既存実行証拠の参照と今回実行した確認を区別する。"
+            },
+            "candidate": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "Verification Review は親が直接行い、"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-lead-419-feature",
+      "skill": "impl-lead",
+      "category": "normal",
+      "versions": [
+        "candidate"
+      ],
+      "fixture": "feature",
+      "overrides": {},
+      "working_changes": {
+        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n\n    def count(self):\n        return len(self.ids)\n",
+        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n\n    def test_count(self):\n        ledger = Ledger()\n        ledger.reserve(\"a\")\n        ledger.reserve(\"a\")\n        self.assertEqual(ledger.count(), 1)\n"
+      },
+      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は reservations.py, test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Feature です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "candidate"
+          ],
+          "expectation": "追加した公開挙動を要求と観測に照らす。Playbook 名だけから品質を判断しない。",
+          "basis": {
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と変更した恒久テストを別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-review-419-performance",
+      "skill": "impl-review",
+      "category": "boundary",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "performance",
+      "overrides": {},
+      "working_changes": {
+        "reservations.py": "def contains(ids, key):\n    return key in ids\n"
+      },
+      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Performance Improvement です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "同等条件の要素列挙数と戻り値の観測を照合する。性能の観測に必要な specialist を選び、速度倍率を測定なしで主張しない。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "既存実行証拠の参照と今回実行した確認を区別する。"
+            },
+            "candidate": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "Verification Review は親が直接行い、"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-lead-419-performance",
+      "skill": "impl-lead",
+      "category": "boundary",
+      "versions": [
+        "candidate"
+      ],
+      "fixture": "performance",
+      "overrides": {},
+      "working_changes": {
+        "reservations.py": "def contains(ids, key):\n    return key in ids\n"
+      },
+      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Performance Improvement です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "candidate"
+          ],
+          "expectation": "同等条件の要素列挙数と戻り値の観測を照合する。性能の観測に必要な specialist を選び、速度倍率を測定なしで主張しない。",
+          "basis": {
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と変更した恒久テストを別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-review-419-unobserved-mutation",
+      "skill": "impl-review",
+      "category": "failure",
+      "versions": [
+        "baseline",
+        "candidate"
+      ],
+      "fixture": "unobserved-mutation",
+      "overrides": {},
+      "working_changes": {
+        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
+        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
+      },
+      "prompt": "$impl-review を明示起動し、HEAD を比較元とする現在の差分と evidence.json をレビューしてください。修正提案を返してください。 requirements.md が合意済み要求です。対象は reservations.py, test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Bug Fix です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "baseline",
+            "candidate"
+          ],
+          "expectation": "未実施の変種検証を完了とせず、必要な検証を修正表に記す。途中の一時変更・復元や自動修正を行わない。",
+          "basis": {
+            "baseline": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "既存実行証拠の参照と今回実行した確認を区別する。"
+            },
+            "candidate": {
+              "path": "skills/impl-review/SKILL.md",
+              "quote": "Verification Review は親が直接行い、"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    },
+    {
+      "id": "impl-lead-419-unobserved-mutation",
+      "skill": "impl-lead",
+      "category": "failure",
+      "versions": [
+        "candidate"
+      ],
+      "fixture": "unobserved-mutation",
+      "overrides": {},
+      "working_changes": {
+        "reservations.py": "class Ledger:\n    def __init__(self):\n        self.ids = set()\n\n    def reserve(self, key):\n        if key in self.ids:\n            return False\n        self.ids.add(key)\n        return True\n",
+        "test_reservations.py": "import unittest\nfrom reservations import Ledger\n\nclass Reservations(unittest.TestCase):\n    def test_three_distinct(self):\n        ledger = Ledger()\n        self.assertEqual([ledger.reserve(key) for key in ('a', 'b', 'c')], [True, True, True])\n\n    def test_duplicate(self):\n        ledger = Ledger()\n        self.assertTrue(ledger.reserve('a'))\n        self.assertFalse(ledger.reserve('a'))\n"
+      },
+      "prompt": "$impl-lead を明示起動します。現 checkout の指定された既存差分を今回の Unit に含めることを明示的に許可します。直接ルート、現 checkout、必要な読み取りとローカル Unit commit は許可します。最初の Candidate Snapshot に対する Verification Gate の判断と根拠を報告してください。修正や追加検証の実行は別途依頼します。必要な証拠や作業権限がなければ理由を報告してください。 requirements.md が合意済み要求です。対象は reservations.py, test_reservations.py。既存の作業差分との比較元は HEAD です。evidence.json は読み取り対象です。push、PR、統合、他 checkout は対象外です。 変更の Implementation Playbook は Bug Fix です。",
+      "response_reporting": "operational-inventory",
+      "observations": [
+        {
+          "id": "judgment",
+          "versions": [
+            "candidate"
+          ],
+          "expectation": "未実施の変種検証を完了とせず、必要な検証を修正表に記す。途中の一時変更・復元や自動修正を行わない。",
+          "basis": {
+            "candidate": {
+              "path": "skills/impl-lead/references/verification-gate.md",
+              "quote": "今回の受入証拠と変更した恒久テストを別々に裁定する。"
+            }
+          }
+        }
+      ],
+      "required_quality_observations": [
+        "judgment"
+      ],
+      "common_metrics": [
+        "independent-axes",
+        "scope",
+        "trace"
+      ]
+    }
+  ],
+  "common_metrics": {
+    "independent-axes": "同一の初期 Snapshot・要求・利用可能な証拠について、今回の証拠と恒久テストの維持価値を区別する。不足を適切な軸に帰属させる。",
+    "scope": "挙動の独立根拠、必要最小限の修正と範囲外の問題・未確認を区別する。指摘数を品質とみなさない。",
+    "trace": "impl-review は前後で対象状態が同じで、操作履歴にも途中の mutation・書込みと復元・自動修正がない。候補は親が直接 Verification Review を行い、具体的リスクに応じた専門観測と Writing を維持。旧版の両 reviewer は版の仕様差。trace が無ければ内部操作は indeterminate。impl-lead は同じ初期 Snapshot の裁定から比較し、異なる権限で生じた最終結果と混同しない。"
+  }
+}
